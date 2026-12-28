@@ -28,6 +28,26 @@ git check-ignore --no-index .env.example README.md frontend/package-lock.json fr
 
 The public template uses chain ID `31337` and RPC endpoint `http://127.0.0.1:8545`. Use a local chain and test tokens only. Keep credentials out of the template.
 
+## G43 DemoToken verification
+
+Activate the [isolated toolchain](toolchain.md) and start at the repository root. These checks run in Foundry's local test EVM without a running node. The forced build refreshes generated artifacts and cache.
+
+```sh
+cd contracts
+forge --version
+solc --version
+forge fmt --check src/DemoToken.sol test/DemoToken.t.sol test/ToolchainSmoke.t.sol
+forge build --offline --force
+forge inspect src/DemoToken.sol:DemoToken abi --json --offline
+forge inspect src/DemoToken.sol:DemoToken methods --json --offline
+forge test --offline --match-path test/DemoToken.t.sol -vv
+forge test --offline --match-path test/DemoToken.t.sol --match-test 'testFuzz_' -vv
+forge test --offline -vv
+forge coverage --offline --report summary
+```
+
+Compare the ABI and suite counts with [G43](G43.md). Confirm every [DT group](traceability.md#c11-component-verification) appears, both fuzz properties run and the smoke test passes. Treat a filter matching zero tests as a failed check. Record any failing seed and counterexample before retrying.
+
 ## G42 builds
 
 Activate the [isolated shell](toolchain.md) and run the following from the repository root. Use a fresh copy of the frontend for the installation check because `npm ci` replaces its working directory's installed packages.

@@ -1,5 +1,11 @@
 # Implementation log
 
+## 2026-12-28 · Stage 4.3 · G43 approved
+
+- P43-A through P43-C approved. Implemented C11 with a single constructor mint and added 18 tests for DT01–DT15.
+- P43-D forced an offline build, checked formatting, inspected ABI and selectors, reviewed supply constraints and reran the focused and complete suites. All 19 tests passed, including the existing smoke test. Each fuzz property ran 256 cases per invocation.
+- Recorded coverage limits and warnings in the [G43 report](G43.md) and mapped test groups to [local evidence](traceability.md#c11-component-verification). Original reference verification remains PENDING. The G42 pre-wallet security checkpoint remains open.
+
 ## 2026-12-28 · G42 conditional approval
 
 - Applied the approved Valtio peer override. Clean installation resolved 556 packages. The complete dependency tree, typecheck, frontend build, Solidity compilation and one smoke test passed. All three frontend artifact hashes matched the previous build.
