@@ -6,7 +6,9 @@ SC6105 Software Engineering
 
 DeFiScope is a course project for exploring how token swaps and liquidity changes affect pool prices and risk. The planned exchange lets users connect a wallet, review quotes, set slippage limits and deadlines, manage liquidity, and inspect transaction outcomes and pool history.
 
-**Stage 4.1 · G41 approved.** The repository contains documentation and directory placeholders. There is no runnable application yet. All development and demonstrations are restricted to a local blockchain and test tokens only.
+**Stage 4.2 · G42 conditionally approved.** The Solidity smoke test and frontend shell build locally. The [security checkpoint](docs/G42.md#security-remediation-checkpoint-before-wallet-integration) remains open before wallet integration. Wallet and exchange functionality is unavailable. All development and demonstrations are restricted to a local blockchain and test tokens only.
+
+Use the [isolated toolchain](docs/toolchain.md) and [runbook](docs/runbook.md) to reproduce the checks. See the [G42 report](docs/G42.md) for build evidence and dependency findings.
 
 ## Architecture and proposed stack
 

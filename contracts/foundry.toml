@@ -1,0 +1,12 @@
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = ["lib"]
+cache_path = "cache"
+solc = "../.runtime/solidity/0.8.36/solc"
+auto_detect_solc = false
+offline = true
+evm_version = "cancun"
+auto_detect_remappings = false

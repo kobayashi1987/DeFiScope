@@ -1,5 +1,33 @@
 # Implementation log
 
+## 2026-12-28 · G42 conditional approval
+
+- Applied the approved Valtio peer override. Clean installation resolved 556 packages. The complete dependency tree, typecheck, frontend build, Solidity compilation and one smoke test passed. All three frontend artifact hashes matched the previous build.
+- The audit reproduced 20 high and 7 moderate findings. The [security checkpoint](G42.md#security-remediation-checkpoint-before-wallet-integration) remains open. Original reference mappings remain pending.
+
+## 2026-12-28 · Stage 4.2 · P42-E verification
+
+- P42-D approved. Rebuilt both scaffolds and passed the named Solidity smoke test. Scoped Tailwind source discovery and verified byte-identical frontend assets from a clean, cached install.
+- Recorded 27 audit findings and a React peer conflict in the [G42 report](G42.md). Tested a scoped override in a disposable copy. The initial report proposed conditional approval.
+
+## 2026-12-28 · Stage 4.2 · P42-D frontend scaffold
+
+- P42-C approved. Used isolated Node 22.24.0 and npm 10.9.9. Installed with lifecycle scripts disabled and generated the frontend lockfile. All 13 direct pins matched in `npm ls --depth=0`.
+- `npm run typecheck` and `npm run build` passed. Vite 7.3.8 transformed 30 modules. Verified the production shell at `http://127.0.0.1:5173` and stopped the preview. It displays local Anvil settings without initiating wallet or RPC operations.
+- The installation audit reported 20 high and 7 moderate findings. `npm ls --all` flagged `valtio@1.13.2`'s nested `use-sync-external-store@1.2.0` peer range, which excludes React 19. Dependency review remains open. Application tests are NOT RUN.
+
+## 2026-12-28 · Stage 4.2 · P42-C Solidity scaffold
+
+- P42-B approved. Configured isolated Forge 1.7.1 and Solidity 0.8.36, explicit remappings and the Cancun target. Recorded the pinned library revisions in [toolchain.md](toolchain.md).
+- `forge build --offline --force` compiled 25 files successfully. The sandbox blocked the optional signature cache write under the user home directory. Artifact metadata confirmed Solidity 0.8.36 and Cancun.
+- `forge test --offline --match-path test/ToolchainSmoke.t.sol -vv` passed the single smoke test with zero failures or skips. Application tests remain NOT RUN and reference verification remains pending.
+
+## 2026-12-28 · Stage 4.2 · P42-B toolchain verification
+
+- Installed the [project toolchain](toolchain.md) under the ignored `.runtime/` directory from checksum-verified releases. Added `.nvmrc` for Node 22.24.0.
+- Verified Node 22.24.0, npm 10.9.9, Forge, Anvil and Cast 1.7.1, and Solidity 0.8.36. The original Node and Foundry binary checksums and NVM default alias matched the pre-installation values.
+- Project dependency installation and scaffold builds await later checkpoints. Application tests are NOT RUN. Original reference mappings remain pending.
+
 ## 2026-12-28 · Stage 4.1 · G41 approved
 
 - Confirmed the empty DeFiScope directory was outside any Git worktree. Reviewed the pinned project plan and Branch01 Prompt 2.

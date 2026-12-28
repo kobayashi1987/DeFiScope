@@ -1,6 +1,6 @@
-# Stage 4.1 runbook
+# DeFiScope runbook
 
-Run these checks from the DeFiScope root. The physical path and Git root should agree. The nested repository and remote checks should produce no output.
+Run these checks from the DeFiScope root. The physical path and Git root should agree. Review the configured remotes and check for nested repositories.
 
 ```sh
 pwd -P
@@ -10,10 +10,10 @@ git remote -v
 git status --short --branch --untracked-files=all
 git diff --stat
 git diff --cached --stat
-find . -path './.git' -prune -o -print | sort
+git ls-files --cached --others --exclude-standard
 ```
 
-Before the first commit, review untracked files through status and inspect their contents directly. The diff commands cover tracked and staged changes.
+Review untracked files through status and inspect their contents directly. The diff commands cover tracked and staged changes.
 
 ## Ignore rules
 
@@ -28,4 +28,21 @@ git check-ignore --no-index .env.example README.md frontend/package-lock.json fr
 
 The public template uses chain ID `31337` and RPC endpoint `http://127.0.0.1:8545`. Use a local chain and test tokens only. Keep credentials out of the template.
 
-G41 covers repository checks. Application tests are NOT RUN. Environment setup and build instructions await Stage 4.2 approval.
+## G42 builds
+
+Activate the [isolated shell](toolchain.md) and run the following from the repository root. Use a fresh copy of the frontend for the installation check because `npm ci` replaces its working directory's installed packages.
+
+```sh
+cd contracts
+forge config
+forge remappings
+forge build --offline --force
+forge test --offline --match-path test/ToolchainSmoke.t.sol -vv
+cd ../frontend
+npm ci --ignore-scripts --no-audit --no-fund
+npm ls --depth=0
+npm run typecheck
+npm run build
+```
+
+With a populated cache, add `--offline` to the install command. Verify that `npm ls --all` exits successfully and `npm ls use-sync-external-store` shows 1.4.0 under Valtio. Run `npm audit` separately and follow the [pre-wallet security checkpoint](G42.md#security-remediation-checkpoint-before-wallet-integration). Use `npm run preview` to serve the built shell at `http://127.0.0.1:5173`. Stop it with Ctrl+C. The shell displays the local chain configuration without connecting to Anvil.
