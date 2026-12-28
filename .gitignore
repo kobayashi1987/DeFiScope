@@ -1,0 +1,47 @@
+# Dependencies, builds and test reports
+node_modules/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+/contracts/out/
+/contracts/cache/
+/contracts/broadcast/
+coverage/
+.nyc_output/
+lcov.info
+playwright-report/
+test-results/
+
+# Local configuration and key material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+keystore/
+secrets/
+secrets.json
+private-key*
+private_key*
+mnemonic*.txt
+credentials.json
+
+# Local chain snapshots and generated runtime manifests
+.anvil/
+anvil*.json
+anvil*.json.gz
+.runtime/
+runtime-manifest*.json
+*.local.json
+/frontend/src/generated/runtime*.json
+
+# Editors and macOS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
