@@ -1,6 +1,6 @@
 # Requirements and architecture traceability
 
-The [SC6105 project discussion](https://chatgpt.com/c/6afc4919-9b30-83ec-a909-d418c0e8fc04) and [Branch01 Stage 4.1 instructions](https://chatgpt.com/c/6b3116a5-cf34-83ee-a809-7a8ccf2c959a) were accessible. Branch01 sections 4 and 7 supply the provisional allocations below. **All mappings are PENDING verification against the original documents.** All application requirements are unimplemented.
+The [SC6105 project discussion](https://chatgpt.com/c/6afc4919-9b30-83ec-a909-d418c0e8fc04) and [Branch01 Stage 4.1 instructions](https://chatgpt.com/c/6b3116a5-cf34-83ee-a809-7a8ccf2c959a) were accessible. Branch01 sections 4 and 7 supply the provisional allocations below. **All mappings are PENDING verification against the original documents.** Component results below do not establish end-to-end application acceptance.
 
 ## Reference register
 
@@ -12,6 +12,7 @@ The [SC6105 project discussion](https://chatgpt.com/c/6afc4919-9b30-83ec-a909-d4
 | Stage 3 Detailed Design | `DeFiScope_Submission_3_Stage_3_Detailed_Design.docx` | Unavailable |
 | Stage 4 Implementation Playbook | `DeFiScope_Stage_4_Implementation_Playbook.md` | Unavailable. Section 4 and Step 4.1 cross-check pending |
 | Stage 4.3 Codex Playbook | `DeFiScope_Stage_4_3_Codex_Playbook.md` | Standalone file unavailable. Branch01 test matrix accessible. Original verification PENDING |
+| Stage 4.4A Codex Playbook | `DeFiScope_Stage_4_4A_Codex_Playbook.md` | Supplied directly for P44A-5. AP and V identifiers checked against this copy. Earlier document mappings PENDING. |
 
 The original file links point to a separate sandbox. The baseline directory is reserved for approved references. The project discussion reports eight SRS Appendix B scenarios. Their identifiers and requirement associations remain pending until the approved SRS is available.
 
@@ -67,3 +68,40 @@ The [Branch01 Stage 4.3 matrix](https://chatgpt.com/c/6b3116a5-cf34-83ee-a809-7a
 | DT13 | Rejected mint, burn and burnFrom calls | `test_DT13_NoExternalSupplyControls` | PASS |
 | DT14 | Bounded direct transfer conservation, 256 runs | `testFuzz_DT14_TransferConservation` | PASS |
 | DT15 | Bounded finite delegated spending and conservation, 256 runs | `testFuzz_DT15_DelegatedTransferConservation` | PASS |
+
+## C10 component verification
+
+The supplied Stage 4.4A playbook defines AP01–AP16. These differ from the local AM01–AM16 grouping. The [G44A report](G44A.md#reference-vectors) gives V01–V23 inputs and results. All AM and G44 tests are permanent in [AMMPoolPreview](../contracts/test/AMMPoolPreview.t.sol) and [AMMMath](../contracts/test/AMMMath.t.sol).
+
+| ID | Test or inspection | Result |
+| --- | --- | --- |
+| AP01 | test_AM01_PairAndMetadata, test_AM03_EmptyPool, immutable declarations and getter ABI | PASS |
+| AP02 | test_AM02_InvalidPairs and real DemoToken setup. Optional metadata probes outside approved constructor | PASS |
+| AP03 | test_AM03_EmptyPool, test_AM07_InvalidSwaps, test_AM08_InitialLiquidity, test_AM14_InputLimits, V09–11 | PASS |
+| AP04 | test_AM13_InconsistentState, test_AM14_InvalidStoredQuantities | PASS |
+| AP05 | test_AM05_Forward, test_AM05_SwapRounding, test_AM06_Reverse, test_AM07_InvalidSwaps, V01–08 | PASS |
+| AP06 | test_AM08_InitialLiquidity, test_AM10_InvalidDeposits, test_AM14_LargeProducts, V09–11 | PASS |
+| AP07 | test_AM09_CanonicalDeposit, test_AM09_FundedLiquidity, test_AM10_InvalidDeposits, test_AM14_ProjectedLimits, test_G44_CapRouting and V12–18 cover canonical deposits and all three caps | PASS |
+| AP08 | test_AM11_RedemptionWithoutOwnership, test_AM12_InvalidRedemptions, V19–23 | PASS |
+| AP09 | testFuzz_AM15_PriceAndInvariant and testFuzz_G44_AP09, oriented quote and dust/cap handling | PASS |
+| AP10 | testFuzz_AM16_InitialShares, testFuzz_AM16_DepositRounding and testFuzz_G44_AP10, valid mint and rejection properties. Required-B routing tracked under AP07 | PASS |
+| AP11 | testFuzz_AM16_Redemption and testFuzz_G44_AP11, remaining reserves, full exit and dust | PASS |
+| AP12 | test_G44_V09_AP12 before initialization and test_AM13_DonationsExcluded after synthetic funding | PASS |
+| AP13 | test_AM13_Shortfalls, getter assertions in setAccounting and rejection of all three previews on either deficit | PASS |
+| AP14 | test_AM04_WritesDisabled and test_G44_AP14, LP and unrelated caller, no logs, unchanged accounting, token balances and allowances | PASS |
+| AP15 | test_G44_AP15_EventSignatures, [compiled event check](../contracts/test/check_amm_events.py), ABI, methods and storageLayout inspection against §2.2 | PASS |
+| AP16 | DemoTokenTest DT01–15 and ToolchainSmokeTest. Temporary stubs listed in G44A | PASS |
+
+### Pending original mappings
+
+These associations follow §8 of the supplied playbook only. Every original mapping remains **PENDING**. Application and E2E-01–08 tests remain **NOT RUN**.
+
+| Provisional references | Local component evidence | Outstanding |
+| --- | --- | --- |
+| C10, CD01 | AP01–04, AP14–15 | LP issuance and burning |
+| FR-02.2, S02, BR-02, SD11 | AP05, AP09, V01–08 | Actual swaps and C03/C05 comparison |
+| FR-03, S05–07 | Quote and limit checks only | minOut, deadlines, stale UI |
+| FR-04.1/04.2/04.4, L01/L02/L04, BR-03/04, SD12/13 | AP06–08, AP10–11, V09–23 | Ownership, deposits, withdrawals, minima and settlement |
+| FR-05.1, A01 | Accounted getter | Same-block analytics and unavailable-state handling |
+| SEC-01/03, QUAL-01/02, ADR-04/05 | AP04, AP09–14 | Transfer deltas, non-reentrant writes, Stage 5 stateful, performance, security and coverage checks |
+| FR-06.1, A03 | Fixed fee in AP05 and AP09 | Independent TypeScript fee/impact model and UI |

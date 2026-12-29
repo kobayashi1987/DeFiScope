@@ -66,3 +66,44 @@ npm run build
 ```
 
 With a populated cache, add `--offline` to the install command. Verify that `npm ls --all` exits successfully and `npm ls use-sync-external-store` shows 1.4.0 under Valtio. Run `npm audit` separately and follow the [pre-wallet security checkpoint](G42.md#security-remediation-checkpoint-before-wallet-integration). Use `npm run preview` to serve the built shell at `http://127.0.0.1:5173`. Stop it with Ctrl+C. The shell displays the local chain configuration without connecting to Anvil.
+
+## G44A read-only verification
+
+Start at the repository root. Use the isolated binaries. These commands require no node, deployment or wallet. Run the subshell so the working directory returns to the root.
+
+```sh
+(
+  set -e
+  cd contracts
+  F=../.runtime/foundry/v1.7.1/forge
+  "$F" --version
+  ../.runtime/solidity/0.8.36/solc --version
+  "$F" config --json
+  "$F" remappings
+  git diff --exit-code 74503fa -- lib foundry.toml remappings.txt ../frontend
+  "$F" fmt --check src/AMMPool.sol src/libraries/AMMMath.sol test/AMMPoolPreview.t.sol test/AMMMath.t.sol
+  "$F" build --offline --force
+  for field in abi methods storageLayout
+  do
+    "$F" inspect src/AMMPool.sol:AMMPool "$field" --json --offline
+  done
+  "$F" inspect src/AMMPool.sol:AMMPool abi --json --offline | python3 -B test/check_amm_events.py
+  for suite in AMMPoolPreview AMMMath DemoToken ToolchainSmoke
+  do
+    runs=256
+    case "$suite" in AMM*) runs=1024 ;; esac
+    "$F" test --offline -vv --fuzz-seed 0x44a --match-path "test/$suite.t.sol" --fuzz-runs "$runs"
+  done
+  "$F" test --offline -vv --fuzz-seed 0x44a
+)
+```
+
+Expect 37 preview, 7 math, 18 DemoToken and 1 smoke test, with 63 full-suite passes. All 23 vectors are permanent. The seven focused AMM properties run 1,024 cases each. The full suite repeats them at 256 cases each.
+
+The Python 3 standard-library check reads the compiled ABI and verifies the three economic events, including names and indexed fields. Forge checks signature hashes separately. For a quick rerun of the two corrective regressions, run this from the repository root.
+
+```sh
+(cd contracts && ../.runtime/foundry/v1.7.1/forge test --offline --match-test 'test_G44_(CapRouting|AP15)' -vv)
+```
+
+Both should pass. See the [G44A report](G44A.md) for the error priority and synthetic fixture limits.

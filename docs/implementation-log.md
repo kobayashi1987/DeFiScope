@@ -1,5 +1,17 @@
 # Implementation log
 
+## 2026-12-29 · Stage 4.4A · G44A approved
+
+- Reproduced the Swap signature and required-B limit failures before changing AMMPool. Aligned all three economic events with §2.2 and checked canonical B capacity before ratio equality under §3.3.
+- Moved all 18 temporary checks into AMMPoolPreview, corrected the expected capacity error and added a Solidity event signature regression plus a Python compiled ABI check. The [rerun](G44A.md) passed 63 tests, 23 vectors and 16 AP checks. Seven focused AMM properties ran 7,168 cases.
+- G44A approved for a local commit. Original mappings remain PENDING and the G42 wallet checkpoint stays open. Stage 4.4B awaits separate authorization.
+
+## 2026-12-29 · Stage 4.4A · Initial G44A hold
+
+- P44A-1 through P44A-4 approved. C10 uses ERC20 LP accounting, internal AMMMath helpers, read-only previews and three disabled economic methods. Funded tests use synthetic accounting.
+- P44A-5 compared the supplied playbook with the approved implementation. All 44 repository tests passed. Separate temporary checks completed the 23-vector comparison. The [G44A report](G44A.md) records the event ABI discrepancy and required-B capacity error priority. No implementation changes were made during review.
+- [AP evidence](traceability.md#c10-component-verification) is component-only. Original mappings remain PENDING. G42 wallet remediation remains open. No acceptance, commit or progression to 4.4B.
+
 ## 2026-12-28 · Stage 4.3 · G43 approved
 
 - P43-A through P43-C approved. Implemented C11 with a single constructor mint and added 18 tests for DT01–DT15.
