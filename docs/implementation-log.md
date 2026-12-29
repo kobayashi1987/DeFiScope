@@ -1,5 +1,11 @@
 # Implementation log
 
+## 2026-12-30 · Stage 4.4B · G44B approved
+
+- P44B-1 through P44B-4 approved. Enabled caller-only LP minting and redemption with shared preview math, nonReentrant, signed minima, inclusive deadlines, SafeERC20 and exact endpoint and aggregate balance checks. Swap execution remains disabled.
+- Added real funded integration tests and isolated faults. A fuzz expectation initially overlooked canonical B capacity. Corrected the test oracle without reducing the input range. The same seed passed.
+- P44B-5 reran the offline build, ABI comparison, five focused suites, full regression and both rollback traces. All 99 tests passed. G44B was approved after review of the [gate report](G44B.md) and [LB matrix](traceability.md#g44b-liquidity-verification). Original mappings remain PENDING and the G42 wallet checkpoint remains open.
+
 ## 2026-12-29 · Stage 4.4A · G44A approved
 
 - Reproduced the Swap signature and required-B limit failures before changing AMMPool. Aligned all three economic events with §2.2 and checked canonical B capacity before ratio equality under §3.3.

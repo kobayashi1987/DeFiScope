@@ -107,3 +107,79 @@ The Python 3 standard-library check reads the compiled ABI and verifies the thre
 ```
 
 Both should pass. See the [G44A report](G44A.md) for the error priority and synthetic fixture limits.
+
+## G44B liquidity verification
+
+Run from the repository root in Zsh or Bash with the G42 isolated tools and Python 3. No RPC, wallet or deployment is needed. The G44A section above describes the historical baseline. Use the counts below for Stage 4.4B.
+
+```sh
+(
+  set -eo pipefail
+  cd contracts
+  F=../.runtime/foundry/v1.7.1/forge
+  "$F" --version
+  ../.runtime/solidity/0.8.36/solc --version
+  "$F" config --json
+  "$F" remappings
+  git diff --exit-code 74503fa -- lib foundry.toml remappings.txt ../frontend
+  git diff --exit-code 1c5d7e8 -- src/DemoToken.sol src/libraries
+  "$F" fmt --check src/AMMPool.sol test/AMMPoolPreview.t.sol test/AMMPoolLiquidity.t.sol test/helpers/CallbackToken.sol
+  "$F" build --offline --force
+  for field in abi methods storageLayout
+  do
+    "$F" inspect src/AMMPool.sol:AMMPool "$field" --json --offline
+  done
+  "$F" inspect src/AMMPool.sol:AMMPool abi --json --offline | python3 -B test/check_amm_events.py
+  for suite in AMMPoolLiquidity AMMPoolPreview AMMMath DemoToken ToolchainSmoke
+  do
+    runs=256
+    if [ "$suite" = AMMPoolLiquidity ]; then runs=1024; fi
+    "$F" test --offline -vv --fuzz-seed 0x44b --match-path "test/$suite.t.sol" --fuzz-runs "$runs"
+  done
+  "$F" test --offline -vv --fuzz-seed 0x44b
+  "$F" test --offline --match-test 'test_LB14_LV19|test_LB07_SecondLegAllowanceRollback' -vvvv
+)
+```
+
+Expect 36, 37, 7, 18 and 1 focused passes and 99 full-suite passes. Check each suite has a nonzero count. The two trace tests should show the first A transfer before the B failure. For LV19 the LP burn precedes A and the successful retry follows fault removal. Use the snapshot assertions to verify rollback. An attempted transfer in a reverted trace does not establish settlement.
+
+### Compare the G44A and G44B interfaces
+
+From the root, recompile the baseline pool in memory using the unchanged local imports. Compare complete ABI entries independently of ordering. Only the four errors in the [report](G44B.md) should be added.
+
+```sh
+(
+  cd contracts || exit 1
+  python3 -B - <<'PY'
+import json
+from pathlib import Path
+from subprocess import check_output
+
+src = "src/AMMPool.sol"
+baseline = check_output(["git", "show", "1c5d7e8:contracts/" + src], text=True)
+request = {
+    "language": "Solidity",
+    "sources": {src: {"content": baseline}},
+    "settings": {
+        "remappings": Path("remappings.txt").read_text().splitlines(),
+        "evmVersion": "cancun",
+        "outputSelection": {"*": {"*": ["abi"]}},
+    },
+}
+output = check_output(["../.runtime/solidity/0.8.36/solc", "--base-path", ".", "--standard-json"],
+                      input=json.dumps(request), text=True)
+old = json.loads(output)["contracts"][src]["AMMPool"]["abi"]
+new = json.loads(check_output(["../.runtime/foundry/v1.7.1/forge", "inspect",
+                               src + ":AMMPool", "abi", "--json", "--offline"]))
+extra = [entry for entry in new if entry not in old]
+assert all(entry in new for entry in old)
+assert len(new) == len(old) + 4 and len(extra) == 4
+assert all(entry["type"] == "error" for entry in extra)
+assert {(e["name"], tuple(i["type"] for i in e["inputs"])) for e in extra} == {
+    ("DeadlineExpired", ()), ("SlippageExceeded", ()), ("UnexpectedTransferDelta", ()),
+    ("SafeERC20FailedOperation", ("address",)),
+}
+print("All G44A entries preserved. Four expected errors added.")
+PY
+)
+```

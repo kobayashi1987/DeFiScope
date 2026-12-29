@@ -78,15 +78,11 @@ contract AMMPoolPreviewTest is Test {
         pool.previewRemoveLiquidity(1);
     }
 
-    function test_AM04_WritesDisabled() public {
+    function test_AM04_SwapDisabled() public {
         fund(1000, 2000, 1000);
         vm.startPrank(LP);
         vm.expectRevert(AMMPool.NotImplemented.selector);
         pool.swapExactIn(address(a), 100, 1, block.timestamp + 1);
-        vm.expectRevert(AMMPool.NotImplemented.selector);
-        pool.addLiquidity(10, 20, 1, block.timestamp + 1);
-        vm.expectRevert(AMMPool.NotImplemented.selector);
-        pool.removeLiquidity(10, 1, 1, block.timestamp + 1);
         vm.stopPrank();
         checkAccounting(1000, 2000, 1000);
     }
@@ -349,10 +345,6 @@ contract AMMPoolPreviewTest is Test {
         vm.recordLogs();
         vm.expectRevert(AMMPool.NotImplemented.selector);
         pool.swapExactIn(address(a), 2, 1, block.timestamp + 100);
-        vm.expectRevert(AMMPool.NotImplemented.selector);
-        pool.addLiquidity(1, 1, 1, block.timestamp + 100);
-        vm.expectRevert(AMMPool.NotImplemented.selector);
-        pool.removeLiquidity(1, 1, 1, block.timestamp + 100);
         assertEq(vm.getRecordedLogs().length, 0);
         vm.stopPrank();
         checkAccounting(10, 10, 10);

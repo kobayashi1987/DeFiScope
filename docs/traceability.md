@@ -13,6 +13,7 @@ The [SC6105 project discussion](https://chatgpt.com/c/6afc4919-9b30-83ec-a909-d4
 | Stage 4 Implementation Playbook | `DeFiScope_Stage_4_Implementation_Playbook.md` | Unavailable. Section 4 and Step 4.1 cross-check pending |
 | Stage 4.3 Codex Playbook | `DeFiScope_Stage_4_3_Codex_Playbook.md` | Standalone file unavailable. Branch01 test matrix accessible. Original verification PENDING |
 | Stage 4.4A Codex Playbook | `DeFiScope_Stage_4_4A_Codex_Playbook.md` | Supplied directly for P44A-5. AP and V identifiers checked against this copy. Earlier document mappings PENDING. |
+| Stage 4.4B Codex Playbook | `DeFiScope_Stage_4_4B_Codex_Playbook.md` | Supplied for Stage 4.4B. LB and LV identifiers verified against this copy. Original mappings PENDING. |
 
 The original file links point to a separate sandbox. The baseline directory is reserved for approved references. The project discussion reports eight SRS Appendix B scenarios. Their identifiers and requirement associations remain pending until the approved SRS is available.
 
@@ -71,6 +72,8 @@ The [Branch01 Stage 4.3 matrix](https://chatgpt.com/c/6b3116a5-cf34-83ee-a809-7a
 
 ## C10 component verification
 
+Historical G44A evidence at 1c5d7e8. For current liquidity behavior see [G44B](#g44b-liquidity-verification).
+
 The supplied Stage 4.4A playbook defines AP01–AP16. These differ from the local AM01–AM16 grouping. The [G44A report](G44A.md#reference-vectors) gives V01–V23 inputs and results. All AM and G44 tests are permanent in [AMMPoolPreview](../contracts/test/AMMPoolPreview.t.sol) and [AMMMath](../contracts/test/AMMMath.t.sol).
 
 | ID | Test or inspection | Result |
@@ -105,3 +108,49 @@ These associations follow §8 of the supplied playbook only. Every original mapp
 | FR-05.1, A01 | Accounted getter | Same-block analytics and unavailable-state handling |
 | SEC-01/03, QUAL-01/02, ADR-04/05 | AP04, AP09–14 | Transfer deltas, non-reentrant writes, Stage 5 stateful, performance, security and coverage checks |
 | FR-06.1, A03 | Fixed fee in AP05 and AP09 | Independent TypeScript fee/impact model and UI |
+
+## G44B liquidity verification
+
+The [Stage 4.4B evidence](G44B.md#execution-vectors) follows the supplied playbook §§5–6. Names below resolve in [AMMPoolLiquidity.t.sol](../contracts/test/AMMPoolLiquidity.t.sol). Normal funded cases use actual deposits. LB13–16 include isolated faults. LB20 also includes the G43, G44A and toolchain suites and the [event checker](../contracts/test/check_amm_events.py).
+
+The G44A test test_AM04_WritesDisabled became test_AM04_SwapDisabled. It and test_G44_AP14 retain swap rejection and drop the obsolete add/remove rejection assertions. LB01–12 exercise successful writes and their rejection conditions. The G44A historical figures describe the earlier commit.
+
+| Group | Evidence | Test functions | Result |
+| --- | --- | --- | --- |
+| LB01 | Initial mint and event LV01 | `test_LB01_LB02_TwoProviders` | PASS |
+| LB02 | Second provider LV02 | `test_LB01_LB02_TwoProviders` | PASS |
+| LB03 | Canonical rounding LV04–07 | `test_LB03_RoundedDeposit`, `test_LB03_LB08_RoundingRemainsForFinalHolder` | PASS |
+| LB04 | Invalid inputs and stale ratio LV08 | `test_LB04_InvalidAmounts`, `test_LB04_StaleRatio` | PASS |
+| LB05 | A/B bounds LV10–12 | `test_LB05_ExactCap`, `test_LB05_RequiredBCapacity`, `test_LB05_ReserveAOnlyAboveCap` | PASS |
+| LB06 | Deposit minima, expiry and stale share quote LV17 | `test_LB06_MinimumAndDeadline`, `test_LB06_StaleSharesAtSameRatio` | PASS |
+| LB07 | Balance and approval failures LV18 | `test_LB07_SecondLegAllowanceRollback`, `test_LB07_SecondLegBalanceRollback`, `test_LB07_FirstLegAllowanceAndBalance` | PASS |
+| LB08 | Partial burn, payouts and events LV03, LV06–07 | `test_LB08_SecondProviderExit`, `test_LB03_LB08_RoundingRemainsForFinalHolder` | PASS |
+| LB09 | Ownership, transfer and dust LV09, LV16 | `test_LB09_AllowanceDoesNotGrantRedemptionButTransferDoes`, `test_LB09_EmptyZeroExcessAndDust` | PASS |
+| LB10 | Payout minima and expiry LV17 | `test_LB10_MinimaAndDeadline` | PASS |
+| LB11 | Full exit and reinitialization LV11 | `test_LB11_CapFullExitAndReinitialize` | PASS |
+| LB12 | Donation isolation LV13–15 | `test_LB12_DonationBeforeInit`, `test_LB12_PhysicalSurplusAboveCap`, `test_LB12_DonationSurvivesFullExitAndReinitialization`, `test_LB12_FundedDonationAndPartialExit` | PASS |
+| LB13 | Both deficit directions | `test_LB13_DeficitOnEitherSide` | PASS |
+| LB14 | First and second payout failures LV19 | `test_LB14_FirstPayoutFailure`, `test_LB14_LV19_SecondPayoutRollsBackBurnAndFirstPayout` | PASS |
+| LB15 | False return, no movement and cross-asset interference | `test_LB15_FalseReturnOnPayout`, `test_LB15_SuccessWithoutMovement`, `test_LB15_SecondLegDisturbsFirstAsset` | PASS |
+| LB16 | Both nested calls during both outer operations | `test_LB16_CrossFunctionCallbacks` | PASS |
+| LB17 | Reachable liquidity states, rounding, caps, surplus and S² ≤ xy | `testFuzz_LB17_InitialMintAndFullExit`, `testFuzz_LB17_FundedRoundTrip`, `testFuzz_LB17_PartialExitOrDust`, `testFuzz_LB17_InvalidRatioAndDust` | PASS |
+| LB18 | Funded quotes and observer previews | `test_LB18_FundedObserver` | PASS |
+| LB19 | Funded swap rejection and unchanged state | `test_LB19_FundedSwapDisabled` | PASS |
+| LB20 | LP transferFrom, prior suites and ABI review | `test_LB20_DelegatedLPTransferPreservesBacking` | PASS |
+
+### Provisional component associations
+
+All original references below remain **PENDING**. The supplied playbook suggests these associations. Parent FR, E2E and NFR acceptance remains unverified.
+
+| Provisional design or requirement | Local evidence | Remaining work |
+| --- | --- | --- |
+| C10, C11, CD01, SD12/13, BR-03/04 | LB01–20, LV01–19 | Original document verification and full integration |
+| FR-04.1 / L01 | LB01, LB04–05 | Initial deposit UI and E2E-05 |
+| FR-04.2 / L02 | LB02–05 | Ratio disclosure and stale preview UI |
+| FR-04.3 / L03 | LB06–07 | Approval coordination and wallet |
+| FR-04.4 / L04 | LB08, LB11, LB18 | Position and withdrawal UI |
+| FR-04.5 / L05 | LB08–11, LB14–16 | Review flow and E2E-06 |
+| FR-04.6 / L06 | State and event checks, LV18–19 | Refresh, receipts and history |
+| SEC-01/03, QUAL-01/02, ADR-04/05 | LB07, LB09, LB12–17 | Swap guard and Stage 5 security, stateful invariants, performance and coverage |
+| FR-05.1–05.3, FR-07 | Accounted reserves and liquidity logs | Metrics and event history UI |
+| FR-02.2 | LB18, LB19 | Swap execution and frontend comparison |
