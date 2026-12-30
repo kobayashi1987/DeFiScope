@@ -367,16 +367,13 @@ contract AMMPoolLiquidityTest is Test {
         assertEq(b.balanceOf(address(pool)), 11);
     }
 
-    function test_LB19_FundedSwapDisabled() public {
+    function test_LB19_FundedSwapPreservesLP() public {
         deposit(ALICE, 1000, 1000, 1000);
-        bytes32 beforeCall = snapshot();
-        vm.recordLogs();
-        vm.startPrank(ALICE);
-        vm.expectRevert(AMMPool.NotImplemented.selector);
-        pool.swapExactIn(address(a), 10, 1, block.timestamp);
-        vm.stopPrank();
-        assertEq(vm.getRecordedLogs().length, 0);
-        assertEq(snapshot(), beforeCall);
+        vm.prank(BOB);
+        assertEq(pool.swapExactIn(address(a), 100, 90, block.timestamp), 90);
+        checkPool(1100, 910, 1000);
+        assertEq(pool.balanceOf(ALICE), 1000);
+        assertEq(pool.balanceOf(BOB), 0);
     }
 
     function test_LB04_StaleRatio() public {
@@ -466,16 +463,19 @@ contract AMMPoolLiquidityTest is Test {
         assertEq(a.balanceOf(address(callback)), 1);
     }
 
-    function test_LB16_CrossFunctionCallbacks() public {
+    function test_LB16_SC20_CrossFunctionCallbacks() public {
         CallbackToken callback = new CallbackToken(4 * M);
         initialize(callback);
-        callback.arm(pool, false);
         deposit(ALICE, 100, 100, 100);
+        callback.arm(pool, false);
+        deposit(BOB, 20, 20, 20);
         assertEq(callback.callbacks(), 1);
+        assertEq(callback.swapError(), abi.encodeWithSelector(ReentrancyGuard.ReentrancyGuardReentrantCall.selector));
         assertEq(callback.addError(), abi.encodeWithSelector(ReentrancyGuard.ReentrancyGuardReentrantCall.selector));
         assertEq(callback.removeError(), abi.encodeWithSelector(ReentrancyGuard.ReentrancyGuardReentrantCall.selector));
         withdraw(ALICE, 25, 25, 25);
         assertEq(callback.callbacks(), 2);
+        assertEq(callback.swapError(), abi.encodeWithSelector(ReentrancyGuard.ReentrancyGuardReentrantCall.selector));
         assertEq(callback.addError(), abi.encodeWithSelector(ReentrancyGuard.ReentrancyGuardReentrantCall.selector));
         assertEq(callback.removeError(), abi.encodeWithSelector(ReentrancyGuard.ReentrancyGuardReentrantCall.selector));
         assertEq(pool.balanceOf(address(callback)), 0);
@@ -493,6 +493,30 @@ contract AMMPoolLiquidityTest is Test {
         assertEq(v, 1000);
         vm.stopPrank();
         rejectWithdrawal(BOB, 707, u, v, block.timestamp, AMMPool.InvalidShares.selector);
+    }
+
+    function test_SC22_PostSwapLiquidityLifecycle() public {
+        deposit(ALICE, 1000, 1000, 1000);
+        assertTrue(a.transfer(address(pool), 7));
+        assertTrue(b.transfer(address(pool), 11));
+        assertTrue(a.approve(address(pool), 100));
+        assertEq(pool.swapExactIn(address(a), 100, 90, block.timestamp), 90);
+        checkPool(1100, 910, 1000);
+
+        // The new ratio requires ceil(11 * 910 / 1100) = 10, not the old 11.
+        reject(11, 11, 1, block.timestamp, AMMPool.InvalidLiquidityRatio.selector);
+        deposit(BOB, 11, 10, 10);
+        checkPool(1111, 920, 1010);
+        withdraw(BOB, 10, 11, 9);
+        checkPool(1100, 911, 1000);
+        withdraw(ALICE, 1000, 1100, 911);
+        checkPool(0, 0, 0);
+        assertEq(a.balanceOf(address(pool)), 7);
+        assertEq(b.balanceOf(address(pool)), 11);
+        deposit(BOB, 4, 9, 6);
+        checkPool(4, 9, 6);
+        assertEq(a.balanceOf(address(pool)), 11);
+        assertEq(b.balanceOf(address(pool)), 20);
     }
 
     function test_LB20_DelegatedLPTransferPreservesBacking() public {

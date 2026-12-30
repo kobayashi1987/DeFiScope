@@ -9,6 +9,7 @@ contract CallbackToken is DemoToken {
     AMMPool private target;
     bool private disturbA;
     uint256 public callbacks;
+    bytes public swapError;
     bytes public addError;
     bytes public removeError;
 
@@ -23,11 +24,16 @@ contract CallbackToken is DemoToken {
         super._update(from, to, value);
         if (address(target) == address(0) || msg.sender != address(target)) return;
         if (disturbA) {
-            // Alter the already settled A leg without affecting the B leg.
+            // Alter A during B settlement without affecting the B leg.
             require(DemoToken(target.tokenA()).transfer(address(target), 1));
             return;
         }
         ++callbacks;
+        try target.swapExactIn(address(this), 2, 1, block.timestamp) {
+            revert("nested swap succeeded");
+        } catch (bytes memory data) {
+            swapError = data;
+        }
         try target.addLiquidity(1, 1, 1, block.timestamp) {
             revert("nested deposit succeeded");
         } catch (bytes memory data) {

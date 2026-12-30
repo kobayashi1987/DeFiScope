@@ -8,13 +8,21 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {AMMMath} from "./libraries/AMMMath.sol";
 
 /// @notice Local two-token pool. The pool's ERC-20 balances represent LP shares.
-/// @dev Quotes and redemptions use accounted reserves. Swap execution remains disabled.
+/// @dev Pricing and redemption use accounted reserves, excluding unsolicited transfers.
 contract AMMPool is ERC20, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     struct TransferBalances {
         uint256 sender;
         uint256 receiver;
+    }
+
+    struct SwapQuote {
+        IERC20 tokenOut;
+        uint256 amountOut;
+        uint256 nextA;
+        uint256 nextB;
+        uint256 supply;
     }
 
     address public immutable tokenA;
@@ -38,7 +46,6 @@ contract AMMPool is ERC20, ReentrancyGuard {
     error DeadlineExpired();
     error SlippageExceeded();
     error UnexpectedTransferDelta();
-    error NotImplemented();
 
     event Swap(address indexed actor, address indexed tokenIn, uint256 amountIn, uint256 amountOut);
     event LiquidityAdded(address indexed actor, uint256 amountA, uint256 amountB, uint256 shares);
@@ -59,13 +66,26 @@ contract AMMPool is ERC20, ReentrancyGuard {
     }
 
     function quoteSwap(address tokenIn, uint256 amountIn) external view returns (uint256 amountOut) {
+        return _calculateSwap(tokenIn, amountIn).amountOut;
+    }
+
+    function _calculateSwap(address tokenIn, uint256 amountIn) private view returns (SwapQuote memory quote) {
         if (tokenIn != tokenA && tokenIn != tokenB) revert InvalidToken();
         _validateAmount(amountIn);
-        if (_validatedSupply() == 0) revert InsufficientLiquidity();
-        (uint256 reserveIn, uint256 reserveOut) = tokenIn == tokenA ? (reserveA, reserveB) : (reserveB, reserveA);
+        quote.supply = _validatedSupply();
+        if (quote.supply == 0) revert InsufficientLiquidity();
+        bool aIn = tokenIn == tokenA;
+        (uint256 reserveIn, uint256 reserveOut) = aIn ? (reserveA, reserveB) : (reserveB, reserveA);
         _validateIncrease(reserveIn, amountIn);
-        amountOut = AMMMath.quoteSwap(reserveIn, reserveOut, amountIn);
-        if (amountOut == 0) revert ZeroOutput();
+        quote.amountOut = AMMMath.quoteSwap(reserveIn, reserveOut, amountIn);
+        if (quote.amountOut == 0) revert ZeroOutput();
+        if (quote.amountOut >= reserveOut) revert InvalidPoolState();
+
+        // Pricing discounts the input for the fee, but the pool retains the full input.
+        quote.tokenOut = IERC20(aIn ? tokenB : tokenA);
+        uint256 nextIn = reserveIn + amountIn;
+        uint256 nextOut = reserveOut - quote.amountOut;
+        (quote.nextA, quote.nextB) = aIn ? (nextIn, nextOut) : (nextOut, nextIn);
     }
 
     function previewAddLiquidity(uint256 amountA, uint256 amountB) external view returns (uint256 shares) {
@@ -113,11 +133,35 @@ contract AMMPool is ERC20, ReentrancyGuard {
         if (amountA == 0 || amountB == 0) revert ZeroOutput();
     }
 
+    /// @notice Exchange the caller's exact input for at least minOut by the inclusive deadline.
     function swapExactIn(address tokenIn, uint256 amountIn, uint256 minOut, uint256 deadline)
         external
+        nonReentrant
         returns (uint256 amountOut)
     {
-        revert NotImplemented();
+        if (block.timestamp > deadline) revert DeadlineExpired();
+        if (minOut == 0) revert InvalidAmount();
+        SwapQuote memory quote = _calculateSwap(tokenIn, amountIn);
+        amountOut = quote.amountOut;
+        if (amountOut < minOut) revert SlippageExceeded();
+
+        _settleSwap(IERC20(tokenIn), amountIn, quote);
+        if (_validatedSupply() != quote.supply) revert InvalidPoolState();
+        emit Swap(msg.sender, tokenIn, amountIn, amountOut);
+    }
+
+    function _settleSwap(IERC20 tokenIn, uint256 amountIn, SwapQuote memory quote) private {
+        TransferBalances memory beforeIn = _balancesOf(tokenIn, msg.sender, address(this));
+        TransferBalances memory beforeOut = _balancesOf(quote.tokenOut, address(this), msg.sender);
+        _pullExact(tokenIn, amountIn, beforeIn);
+        reserveA = quote.nextA;
+        reserveB = quote.nextB;
+        TransferBalances memory afterOut =
+            _pushExact(quote.tokenOut, quote.amountOut, _balancesOf(quote.tokenOut, address(this), msg.sender));
+
+        // Reconcile both legs against the balances before the first transfer.
+        _checkExactDelta(beforeIn, _balancesOf(tokenIn, msg.sender, address(this)), amountIn);
+        _checkExactDelta(beforeOut, afterOut, quote.amountOut);
     }
 
     function addLiquidity(uint256 amountA, uint256 amountB, uint256 minShares, uint256 deadline)

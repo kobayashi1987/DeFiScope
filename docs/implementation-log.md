@@ -1,5 +1,11 @@
 # Implementation log
 
+## 2026-12-30 · Stage 4.4C · G44C approved
+
+- P44C-1 through P44C-4 approved. Enabled exact-input swaps in both directions with shared quote math, caller settlement, inclusive deadlines, positive minima and the existing guard. Removed the obsolete NotImplemented error.
+- P44C-5 verified 139 tests offline, including 17 fuzz properties at 1,024 runs each. Both payout faults restored the original approval and balances. The compiled G44B interface differs only by the removed error.
+- [Gate evidence](G44C.md) · [SC matrix](traceability.md#g44c-swap-verification) · [Reproduction](runbook.md#g44c-swap-verification). Original mappings stay PENDING. G42 pre-wallet remediation remains open.
+
 ## 2026-12-30 · Stage 4.4B · G44B approved
 
 - P44B-1 through P44B-4 approved. Enabled caller-only LP minting and redemption with shared preview math, nonReentrant, signed minima, inclusive deadlines, SafeERC20 and exact endpoint and aggregate balance checks. Swap execution remains disabled.

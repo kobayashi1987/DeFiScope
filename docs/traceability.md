@@ -154,3 +154,50 @@ All original references below remain **PENDING**. The supplied playbook suggests
 | SEC-01/03, QUAL-01/02, ADR-04/05 | LB07, LB09, LB12–17 | Swap guard and Stage 5 security, stateful invariants, performance and coverage |
 | FR-05.1–05.3, FR-07 | Accounted reserves and liquidity logs | Metrics and event history UI |
 | FR-02.2 | LB18, LB19 | Swap execution and frontend comparison |
+
+## G44C swap verification
+
+[Report and SV01–21 observations](G44C.md) · [Commands](runbook.md#g44c-swap-verification). SC and SV identify local checks. All original document mappings remain **PENDING**, including Stage 2 §8.
+
+Names refer to [swap tests](../contracts/test/AMMPoolSwap.t.sol) except AM in [previews](../contracts/test/AMMPoolPreview.t.sol) and LB or SC22 in [liquidity](../contracts/test/AMMPoolLiquidity.t.sol). SV tags in names identify the corresponding vectors. SC21 uses CLI evidence. Earlier matrices are historical. AM04 now checks quote immutability, AP14 rejects dust, LB19 executes a funded swap and LB16 includes nested swaps.
+
+| Group | Component evidence | Executed checks | Local result |
+| --- | --- | --- | --- |
+| SC01 | Pair, fee, cap and LP metadata | `test_AM01_PairAndMetadata`<br>`test_AM02_InvalidPairs`<br>`test_AM04_QuoteLeavesAccountingUnchanged` | PASS |
+| SC02 | Funded A to B | `test_SC02_SV02_Forward` | PASS |
+| SC03 | Funded B to A | `test_SC03_SV03_Reverse` | PASS |
+| SC04 | Precision and dust | `test_SC04_SV01_DecimalPrecision`<br>`test_SC04_SV04_DustRejected`<br>`test_SC04_SV05_OneUnitOutput`<br>`test_SC04_SV06_NoPrematureFeeRounding` | PASS |
+| SC05 | Unsupported assets | `test_SC05_SV18_UnsupportedInputs` | PASS |
+| SC06 | Empty and donated empty | `test_SC06_SV16_EmptyAndDonatedEmpty` | PASS |
+| SC07 | Amount and cap | `test_SC07_SV18_InvalidAmounts`<br>`test_SC07_SV07_SV08_InputCapacity`<br>`test_SC07_SV09_ExtremeRatio` | PASS |
+| SC08 | Minimum output | `test_SC08_SV10_ExactMinimum`<br>`test_SC08_SV11_SV18_MinimumBounds`<br>`test_SC08_SV17_ReviewedMinimum` | PASS |
+| SC09 | Inclusive deadline | `test_SC09_SV19_DeadlineEquality`<br>`test_SC09_SV19_ExpiredByOneSecond` | PASS |
+| SC10 | Stale quote | `test_SC10_SV12_InterveningTrade` | PASS |
+| SC11 | Caller funding | `test_SC11_AllowanceAndBalanceFailures` | PASS |
+| SC12 | Approvals | `test_SC12_FiniteAllowanceOnly`<br>`test_SC12_InfiniteAllowanceAndUnrelatedApprovals` | PASS |
+| SC13 | Payout rollback | `test_SC13_SV20_ForwardRollback`<br>`test_SC13_ReverseRollback` | PASS |
+| SC14 | False, no-op and short transfers | `test_SC14_FalseInput`<br>`test_SC14_FalseOutput`<br>`test_SC14_NoOpInput`<br>`test_SC14_NoOpOutput`<br>`test_SC14_ShortCreditOnEitherLeg` | PASS |
+| SC15 | Deficit rejection | `test_SC15_SV21_DeficitB`<br>`test_SC15_DeficitA` | PASS |
+| SC16 | Surplus isolation | `test_SC16_SV14_SV15_DonationAndFullExit`<br>`test_SC16_PreInitAndBetweenTrades` | PASS |
+| SC17 | Round trip | `test_SC17_SV13_RoundTripAndExit` | PASS |
+| SC18 | Independent pricing and product | `testFuzz_SC18_Forward`<br>`testFuzz_SC18_Reverse`<br>`test_SC18_DustBothDirectionsPreservesSurplus` | PASS |
+| SC19 | Invalid bounds and retry | `testFuzz_SC19_ForwardBounds`<br>`testFuzz_SC19_ReverseBounds` | PASS |
+| SC20 | Callbacks and drift | `test_SC20_BothSwapLegsRejectAllNestedWrites`<br>`test_SC20_CrossAssetDriftRevertsAndGuardRecovers`<br>`test_LB16_SC20_CrossFunctionCallbacks` | PASS |
+| SC21 | Compiled ABI and events | `forge inspect`<br>`check_amm_events.py`<br>`G44A/B/C ABI comparison` | PASS |
+| SC22 | Post-trade LP lifecycle | `test_SC22_PostSwapLiquidityLifecycle`<br>`test_LB19_FundedSwapPreservesLP` | PASS |
+
+### Provisional component allocation
+
+| Reference | Local evidence | Pending verification and integration |
+| --- | --- | --- |
+| BR-01/02, C10, CD01, SD11 | SC02–19, exact amounts, fee and accounting | Original mapping, UI and stateful tests |
+| FR-02.1 / S01 | SC05–07, SC11–12, caller and token checks | Decimal parsing and wallet balances |
+| FR-02.2 / S02 | SC02–04, SC18, quote parity | Block-specific display |
+| FR-02.3 / S03 | SC11–12, allowances | Wallet approval, rejection and context |
+| FR-02.4 / S04 | SC02–03, SC13–14, atomic settlement | Signing, receipt and E2E-02 |
+| FR-03.1 / S05 | SC08–09, minimum and deadline | User review and confirmation |
+| FR-03.2 / S06 | SC04, SC08–10, SC19, stale and expired calls | Adverse price and expiry E2E-03/04 |
+| FR-03.3 / S07 | SC10, fresh quote against signed minimum | Invalidate UI on input, account, chain or tolerance change |
+| BR-03/04, FR-04, SD12/13 | SC17, SC22 and LB regressions | Position display and E2E-05/06 |
+| BR-05/06, FR-05/06/07 | SC02–04, SC16–18, SC21, reserves and logs | Analytics, history, gas and finality |
+| SEC-01/03, QUAL-01/02, ADR-04/05 | SC05–20, guards, rounding, rollback and coverage of reserves | Stage 5 coverage, stateful invariants, security review and performance thresholds |

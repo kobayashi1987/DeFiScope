@@ -78,12 +78,9 @@ contract AMMPoolPreviewTest is Test {
         pool.previewRemoveLiquidity(1);
     }
 
-    function test_AM04_SwapDisabled() public {
+    function test_AM04_QuoteLeavesAccountingUnchanged() public {
         fund(1000, 2000, 1000);
-        vm.startPrank(LP);
-        vm.expectRevert(AMMPool.NotImplemented.selector);
-        pool.swapExactIn(address(a), 100, 1, block.timestamp + 1);
-        vm.stopPrank();
+        assertEq(pool.quoteSwap(address(a), 100), 181);
         checkAccounting(1000, 2000, 1000);
     }
 
@@ -343,8 +340,8 @@ contract AMMPoolPreviewTest is Test {
         assertTrue(a.approve(address(pool), 7));
         assertTrue(b.approve(address(pool), 8));
         vm.recordLogs();
-        vm.expectRevert(AMMPool.NotImplemented.selector);
-        pool.swapExactIn(address(a), 2, 1, block.timestamp + 100);
+        vm.expectRevert(AMMPool.ZeroOutput.selector);
+        pool.swapExactIn(address(a), 1, 1, block.timestamp + 100);
         assertEq(vm.getRecordedLogs().length, 0);
         vm.stopPrank();
         checkAccounting(10, 10, 10);

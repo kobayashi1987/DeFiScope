@@ -183,3 +183,68 @@ print("All G44A entries preserved. Four expected errors added.")
 PY
 )
 ```
+
+## G44C swap verification
+
+Use this section for the current tree. G44A and G44B counts, stub checks and ABI comparisons above describe their respective commits. From the repository root with the [isolated tools](toolchain.md), run locally in Bash or Zsh. No RPC, signing or broadcast is involved.
+
+```sh
+(
+set -eo pipefail
+git status -sb --untracked-files=all
+git diff --stat
+git diff --check
+git diff --exit-code 74503fa -- contracts/lib contracts/foundry.toml contracts/remappings.txt frontend/package*.json .nvmrc
+git diff --exit-code ae5daa1 -- contracts/src/libraries contracts/src/DemoToken.sol
+cd contracts
+F=../.runtime/foundry/v1.7.1/forge
+$F --version
+../.runtime/solidity/0.8.36/solc --version
+$F fmt --check
+$F build --offline --force
+$F inspect src/AMMPool.sol:AMMPool abi --offline
+$F inspect src/AMMPool.sol:AMMPool abi --offline --json | python3 -B test/check_amm_events.py
+$F test --offline --match-path test/AMMPoolSwap.t.sol --fuzz-runs 1024 --fuzz-seed 0x44c -vv
+$F test --offline --match-path test/AMMPoolLiquidity.t.sol --fuzz-runs 1024 --fuzz-seed 0x44c -vv
+$F test --offline --fuzz-runs 1024 --fuzz-seed 0x44c -vv
+$F test --offline --match-test 'test_SC13_' -vvvv
+)
+```
+
+Expect three matching economic events, 39 swap tests, 37 liquidity tests and 139 total tests. The two SC13 traces should each show an input pull, a 90-unit payout reverting with `PayoutBlocked()` and a successful retry. The test checks snapshot equality before retry. The focused runs repeat cases in the full suite.
+
+### Compare all three pool interfaces
+
+From the repository root, compare complete compiled entries including constructor, mutability, parameter and return types, indexed flags and errors. Use the Forge table above for selectors and event topics.
+
+```sh
+(
+cd contracts || exit 1
+python3 -B - <<'PY'
+import json
+from pathlib import Path
+from subprocess import check_output
+
+src = "src/AMMPool.sol"
+def compile_at(rev):
+    source = check_output(["git", "show", rev + ":contracts/" + src], text=True)
+    settings = {"remappings": Path("remappings.txt").read_text().splitlines(),
+                "evmVersion": "cancun", "outputSelection": {"*": {"*": ["abi"]}}}
+    req = {"language": "Solidity", "sources": {src: {"content": source}}, "settings": settings}
+    result = check_output(["../.runtime/solidity/0.8.36/solc", "--base-path", ".", "--standard-json"],
+                          input=json.dumps(req), text=True)
+    return json.loads(result)["contracts"][src]["AMMPool"]["abi"]
+
+a, b = map(compile_at, ["1c5d7e8", "ae5daa1"])
+c = json.loads(check_output(["../.runtime/foundry/v1.7.1/forge", "inspect",
+                             src + ":AMMPool", "abi", "--offline", "--json"]))
+assert len(a) == 44 and len(b) == 48 and len(c) == 47
+assert all(e in b for e in a + c)
+assert [e for e in b if e not in c] == [{"type":"error","name":"NotImplemented","inputs":[]}]
+assert {(e["type"], e["name"], tuple(i["type"] for i in e["inputs"])) for e in b if e not in a} == {
+    ("error","DeadlineExpired",()), ("error","SlippageExceeded",()),
+    ("error","UnexpectedTransferDelta",()), ("error","SafeERC20FailedOperation",("address",))}
+print("G44A to G44B added four errors. G44C removed only NotImplemented().")
+PY
+)
+```
