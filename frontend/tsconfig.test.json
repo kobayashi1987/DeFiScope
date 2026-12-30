@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.domain.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "./build/domain-test",
+    "noEmit": false,
+    "noEmitOnError": true
+  },
+  "include": ["src/domain", "src/ports", "tests/domain", "tests/types"]
+}

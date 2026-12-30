@@ -15,6 +15,9 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
+    "typecheck:domain": "tsc -p tsconfig.domain.json && tsc -p tsconfig.test.json --noEmit",
+    "test:domain": "tsc -p tsconfig.test.json && node --test build/domain-test/tests/domain/*.test.js",
+    "test:architecture": "node --test tests/architecture.test.mjs",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview"
   },
