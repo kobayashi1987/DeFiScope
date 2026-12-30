@@ -34,6 +34,7 @@ credentials.json
 anvil*.json
 anvil*.json.gz
 .runtime/
+/.local/
 runtime-manifest*.json
 *.local.json
 /frontend/src/generated/runtime*.json

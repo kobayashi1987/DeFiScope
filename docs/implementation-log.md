@@ -1,5 +1,12 @@
 # Implementation log
 
+## 2026-12-30 · Stage 4.5 · G45 approved
+
+- P45-1 through P45-5 approved. Added the [C12 controller and deployment design](decisions/local-deployment.md), guarded receipt sequence, generated ABI, manifest parser and read-only verification.
+- P45-5 corrected the macOS listener parser after a safe refusal before RPC. Two regression tests cover the descriptor and duplicate listeners. Chain 31338 rejected with zero writes. Empty and seeded chains completed 9 and 12 writes respectively. Both stopped and retired their public configuration.
+- P45-6 reran the offline suites (139 Solidity, 107 Node), checked the export and built the shell. Reviewed historical receipts and manifests offline. No live rerun. [G45 evidence](G45.md) · [D45 matrix](traceability.md#g45-deployment-verification) · [Runbook](runbook.md#g45-local-deployment).
+- Original mappings stay PENDING. The G42 security checkpoint remains open before wallet integration.
+
 ## 2026-12-30 · Stage 4.4C · G44C approved
 
 - P44C-1 through P44C-4 approved. Enabled exact-input swaps in both directions with shared quote math, caller settlement, inclusive deadlines, positive minima and the existing guard. Removed the obsolete NotImplemented error.

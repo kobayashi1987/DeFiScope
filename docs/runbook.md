@@ -248,3 +248,67 @@ print("G44A to G44B added four errors. G44C removed only NotImplemented().")
 PY
 )
 ```
+
+## G45 local deployment
+
+Start at the repository root on macOS with the [pinned tools](toolchain.md), Python 3 and the locked frontend dependencies already installed. The controller uses macOS `/bin/ps` and `/usr/sbin/lsof`. Use port 5173 for the [Web Preview](http://127.0.0.1:5173/). Port 8545 is reserved for local RPC. The preview needs no node.
+
+### Offline verification
+
+Run this subshell in Zsh. Expected totals are 139 Forge tests and 107 Node tests. The final build must work without an active deployment. A stale ABI causes the check to stop. After confirming the production build and reviewing interface changes, regenerate with `.runtime/nvm/versions/node/v22.24.0/bin/node frontend/scripts/export-abi.mjs` and repeat the checks. On a clean checkout the generated module should already be present.
+
+```zsh
+(
+set -eo pipefail
+export PATH="$PWD/.runtime/nvm/versions/node/v22.24.0/bin:$PWD/.runtime/foundry/v1.7.1:$PATH"
+node -v
+npm -v
+for tool in forge cast anvil; do "$tool" --version | head -1; done
+.runtime/solidity/0.8.36/solc --version
+git diff --exit-code 90e13c9 -- contracts
+git diff --exit-code 74503fa -- .nvmrc frontend/package.json frontend/package-lock.json contracts/lib contracts/foundry.toml contracts/remappings.txt
+(
+cd contracts
+forge fmt --check
+forge build --offline --force
+forge inspect src/AMMPool.sol:AMMPool abi --offline --json | python3 -B test/check_amm_events.py
+forge test --offline --fuzz-runs 1024 --fuzz-seed 0x44c -vv
+)
+for f in frontend/scripts/*.mjs; do node --check "$f"; done
+node frontend/scripts/export-abi.mjs --check
+node --permission --allow-fs-read='*' --allow-fs-write="$(node -p 'require("node:os").tmpdir()')/*" --experimental-test-isolation=none --test --test-reporter=spec frontend/scripts/*.test.mjs
+test ! -e frontend/public/generated/deployment.local.json
+(
+cd frontend
+npm --offline run typecheck
+npm --offline run build
+test ! -e dist/generated/deployment.local.json
+)
+)
+```
+
+### Authorized local sessions
+
+Only use these commands for an authorized disposable local run. Each invocation owns its process. Never run them concurrently. The foreground diagnostic command below starts an empty blockchain without deploying contracts. Wait for the ready message. In a second terminal check `lsof -nP -iTCP:8545 -sTCP:LISTEN` for one IPv4 loopback listener and compare its PID with `.local/session.json`. Stop with Ctrl+C in the original terminal **before** running any fixture. This standalone command was not part of the P45-6 replay.
+
+```sh
+.runtime/nvm/versions/node/v22.24.0/bin/node frontend/scripts/local-controller.mjs start
+```
+
+For the complete fixture sequence use the commands below. Each command starts a fresh process, performs its checks, stops its child and releases the lock. Stop on any error. The negative fixture allows only the initial chain read. The empty fixture performs nine writes. The seeded command requires the empty evidence **filename** as its final argument. Replace the sample filename with the one just printed on your machine. The sample is the exact P45-5 invocation.
+
+```sh
+N=.runtime/nvm/versions/node/v22.24.0/bin/node
+RUN=frontend/scripts/verify-local-run.mjs
+"$N" "$RUN" wrong-chain
+"$N" "$RUN" empty
+"$N" "$RUN" seeded empty-9d35e1cc-a27f-45ae-8577-3bd3b14acb91.json
+```
+
+Expect 31338 rejection with zero writes, then empty block 9 and seeded block 12. The runner reads back the published file and calls `verifyDeployment` while its node is active. The read checks are built into these commands. No separate verify or stop script is needed. Expect the [recorded balances and previews](G45.md#fixture-results), with new run IDs and potentially different hashes. No swap is submitted.
+
+After each run inspect the printed JSON file under `.local/evidence/`. The pool creation anchor is block 3. Successful receipts have status `0x1`. Verify the absence of `.local/deployment.lock`, `.local/session.json` and `frontend/public/generated/deployment.local.json`. A final listener check should return no row. Inactive JSON under `.local/` is historical only. Never copy it into the public directory or bundle a previous build's runtime configuration.
+
+### Failure handling
+
+If the port is occupied, leave the listener alone. If the lock is stale or ownership is uncertain, stop and investigate before another run. Use Ctrl+C only in the verified operator terminal. Never kill by name, take over a process or reset someone else's chain. On an unknown transaction outcome, preserve available public hashes, record the incomplete phase and do not resubmit. The runner writes its final summary only on success. After confirming teardown, a separately authorized fresh run starts from scratch. Never restore an old manifest. No wallet, private key, external provider or state dump is required.
