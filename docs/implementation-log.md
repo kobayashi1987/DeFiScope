@@ -1,5 +1,12 @@
 # Implementation log
 
+## 2026-12-31 · Stage 4.6 · G46 approved
+
+- P46-1 through P46-5 approved. The checkout already contained commit `280c989` with C01 navigation, C05 arithmetic, valuation, typed records, six ports and the G45 binding. [Frontend decisions](decisions/frontend-foundation.md).
+- P46-6 verified 52 domain, 2 architecture, 107 offline deployment and 139 Solidity tests. Both strict checks, ABI comparison and production build passed without a runtime manifest. Reviewed P46-5 browser evidence and reran offline shell rendering. No deployment or wallet calls.
+- npm listed 163 extraneous local directories. Installed versions matched the lock. No cleanup or dependency changes. [G46 evidence](G46.md) · [Traceability](traceability.md#g46-frontend-verification) · [Runbook](runbook.md#g46-offline-frontend).
+- Original mappings remain PENDING. G42 security remediation stays open before Stage 4.7A. Approval covers the offline Stage 4.6 scope only.
+
 ## 2026-12-30 · Stage 4.5 · G45 approved
 
 - P45-1 through P45-5 approved. Added the [C12 controller and deployment design](decisions/local-deployment.md), guarded receipt sequence, generated ABI, manifest parser and read-only verification.

@@ -312,3 +312,67 @@ After each run inspect the printed JSON file under `.local/evidence/`. The pool 
 ### Failure handling
 
 If the port is occupied, leave the listener alone. If the lock is stale or ownership is uncertain, stop and investigate before another run. Use Ctrl+C only in the verified operator terminal. Never kill by name, take over a process or reset someone else's chain. On an unknown transaction outcome, preserve available public hashes, record the incomplete phase and do not resubmit. The runner writes its final summary only on success. After confirming teardown, a separately authorized fresh run starts from scratch. Never restore an old manifest. No wallet, private key, external provider or state dump is required.
+
+## G46 offline frontend
+
+Start at the repository root with the [isolated project shell](toolchain.md#use-the-tools) and existing locked dependencies. No wallet, Anvil or deployment is needed. If an active deployment owns a manifest, preserve it and wait for normal teardown before testing the absent-file case.
+
+```sh
+(
+  set -e
+  cd frontend
+  node --version
+  npm --version
+  test ! -e public/generated/deployment.local.json
+  npm --offline ls --all --json > /dev/null
+  npm --offline ls use-sync-external-store
+  npm --offline run typecheck
+  npm --offline run typecheck:domain
+  npm --offline run test:domain
+  npm --offline run test:architecture
+  node scripts/export-abi.mjs --check
+  npm --offline run build
+  test ! -e dist/generated/deployment.local.json
+)
+```
+
+Expect Node 22.24.0, npm 10.9.9, Valtio using 1.4.0 of use-sync-external-store, 52 domain passes, two architecture passes and the [G46 ABI digest](G46.md#verification-record). The type-only tests must compile and are never executed. The test compiler emits under `frontend/build/domain-test/`. The browser build writes `frontend/dist/`. Inspect extraneous entries separately with `npm --offline ls --depth=0`. No automatic prune or install is part of this check.
+
+For the two earlier regression suites, run these commands from the root in the same shell. These are offline tests only.
+
+```sh
+(cd contracts && forge test --offline)
+node --permission --allow-fs-read='*' --allow-fs-write="$(node -p 'require("node:os").tmpdir()')/*" --experimental-test-isolation=none --test --test-reporter=spec frontend/scripts/*.test.mjs
+```
+
+Expect 139 Solidity and 107 controller, deployment and manifest passes. For the offline React smoke test, from the root run the following after the build.
+
+```sh
+(
+  set -e
+  cd frontend
+  node_modules/.bin/vite build --ssr src/app/App.tsx --outDir build/g46-shell
+  node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { AppShell } from './build/g46-shell/App.js'
+globalThis.fetch = () => { throw Error('Unexpected fetch') }
+for (const [hash, page, count] of [['', 'Swap', 4], ['#/swap', 'Swap', 4],
+  ['#/liquidity', 'Liquidity', 5], ['#/analytics', 'Analytics', 0], ['#/history', 'History', 0]]) {
+  const html = renderToStaticMarkup(createElement(AppShell, { hash }))
+  assert.equal(html.match(/aria-current/g).length, 1)
+  assert.equal(html.match(/href="#\//g).length, 4)
+  assert.ok(html.includes('href="#/' + page.toLowerCase() + '" aria-current="page"'))
+  for (const text of ['Local testing only', 'Wallet integration not enabled', '(unverified)'])
+    assert.ok(html.includes(text))
+  const controls = html.match(/<(input|button)\b[^>]*>/g) || []
+  assert.equal(controls.length, count)
+  assert.ok(controls.every(tag => tag.includes('disabled')))
+  console.log(hash || 'default', page, 'PASS')
+}
+JS
+)
+```
+
+For interactive review, reuse the existing DeFiScope server or run `npm --offline run dev` from `frontend/`. Open [Swap](http://127.0.0.1:5173/). Tab to Liquidity and press Enter. Check heading focus, the active link, named disabled fields and visible reasons. Visit Analytics and History, then use Back, Forward and reload. Verify the warning and unverified network persist at desktop and mobile widths. A missing snapshot must not display an account, quote, balance or receipt. Stop only your own server with Ctrl+C. See [G46](G46.md) for the evidence and limitations.

@@ -246,3 +246,47 @@ All original SRS and Stage 1–3 mappings remain **PENDING**. No browser, wallet
 | SEC-02 | D45-02/03/17 | Wallet signing inspection and Stage 5 |
 | NFR-05, QUAL-04 | D45-01/11/17–20 | Independent clean checkout at G410 and Stage 5 |
 | SEC-01/03, QUAL-01/02 | G44C regression and D45-08/10 | Coverage, stateful invariants and security review |
+
+## G46 frontend verification
+
+All original SRS, baseline, architecture, design and ADR mappings remain **PENDING**. This is supplemental component evidence from the Stage 4.6 playbook. See [G46](G46.md) for the vector outcomes, gate results, warnings and [runbook](runbook.md#g46-offline-frontend) for reproduction.
+
+Paths below are relative to `frontend/tests/`. Domain tests use the named FV or FE46 prefix in `domain/*.test.ts`. PASS applies only to the check shown. Browser evidence was collected at P46-5 and reviewed at P46-6.
+
+| Check | Evidence and scope | Result |
+| --- | --- | --- |
+| FE46-01 | G42 pins and G45 ABI/schema diff, direct versions and build | PASS with local extras documented |
+| FE46-02 | architecture.test.mjs domain import graph and 29-file source review | PASS |
+| FE46-03 | validation, canonical decimal storage, bounds, hex and call shape | PASS |
+| FE46-04 | lifecycle, receipt matching and uncertain submissions, types/contracts.type-test.ts negative cases | PASS |
+| FE46-05 | context and validation, account, generation, block, deficits and scoped event keys | PASS |
+| FE46-06 | architecture.test.mjs six interfaces, readonly contracts and MathPort composition | PASS |
+| FE46-07 | amounts FV01–03 and FV05, properties uint256 round trips | PASS |
+| FE46-08 | amounts FV04–05 and validation storage versus operation limits | PASS |
+| FE46-09 | ammMath FV06, FV13, FV28 and valuation FV28 input preservation | PASS |
+| FE46-10 | ammMath FV06–08, properties both swap directions, G44C SV13 | PASS |
+| FE46-11 | ammMath FV09–13 dust, limits, token and pool rejection | PASS |
+| FE46-12 | ammMath FV14 and properties adjacent squares | PASS |
+| FE46-13 | ammMath FV14–18, G44B LV01–03 and properties canonical ceilings | PASS |
+| FE46-14 | ammMath FV19–20, FV29 and properties redemption floors | PASS |
+| FE46-15 | ammMath FV21–23 and properties integer minima | PASS |
+| FE46-16 | valuation FV24, display ties, invalid denominators and unavailable quotes | PASS |
+| FE46-17 | valuation FV25, FV28–29 ownership, provenance and dust | PASS |
+| FE46-18 | valuation FV26–27 hypothetical loss and reciprocal symmetry | PASS |
+| FE46-19 | properties seven deterministic groups and valuation magnitude sweep | PASS |
+| FE46-20 | types/abi.type-test.ts, runtime export identity, G45 parser and absent-manifest build | PASS |
+| FE46-21 | P46-5 Tab, Enter, active links, Back, Forward, reload and mobile width, P46-6 static renders | PASS |
+| FE46-22 | P46-5 accessible names and unavailable states, P46-6 disabled markup, import and fetch checks | PASS |
+| FE46-23 | Strict checks, Node suites, Vite build and shell evidence | PASS |
+| FE46-24 | Implementation log, frontend decisions, runbook, this matrix and gate report | PASS for documentation, G46 approved |
+
+| Provisional references | G46 component evidence | Verification still pending |
+| --- | --- | --- |
+| C01, DM01–05, QUAL-03 | FE46-20–23 shell and navigation | Full dialogues, accessibility audit and E2E |
+| C05, BR-01/02, FR-02.1/02.2, S01/S02 | FE46-07–11/19 exact swap arithmetic | Live snapshot and signed swaps |
+| BR-02, FR-03.1/03.2, S05/S06 | FE46-15 tolerance and expiry | Stale review, execution, expiry and receipts |
+| BR-03/04, FR-04.1–04.5, L01–L05 | FE46-12–14/19 LP arithmetic | Ownership, allowance, deposit and removal workflows, E2E-05/06 |
+| BR-05, FR-05/06, A01–A04 | FE46-16–18 rational analytics and hypothetical loss | Same-block live metrics and scenario UI |
+| FR-01/07, BR-06, ADR-07–10 | FE46-03–06 context, lifecycle and ports | Gateway, wallet session, coordinator, tracker and history |
+| SAFE-01–03, SEC-02, QUAL-01/04 | FE46-02/03/07–20/22 bounds, no provider and test-only warning | Wallet-only write enforcement, live guards and security review |
+| NFR-01–05, QUAL-02/05 | FE46-19/23 focused tests and build | Independent clean checkout, coverage, E2E, performance and security at G410 and Stage 5 |
