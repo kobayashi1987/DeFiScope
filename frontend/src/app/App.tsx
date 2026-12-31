@@ -1,4 +1,6 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ReadPanel } from "./ReadPanel";
+import { ReadStore } from "./readStore";
 import { Icon } from "../components/Icon";
 import { localChain } from "../config/localChain";
 import { Analytics } from "../features/analytics/Analytics";
@@ -22,10 +24,13 @@ const currentHash = () => window.location.hash;
 
 export function App() {
   const hash = useSyncExternalStore(subscribe, currentHash);
-  return <AppShell hash={hash} />;
+  const [store] = useState(() => new ReadStore(window));
+  useEffect(store.mount, [store]);
+  return <AppShell hash={hash} store={store} />;
 }
 
-export function AppShell({ hash }: { hash: string }) {
+export function AppShell({ hash, store }: { hash: string; store: ReadStore }) {
+  const view = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
   const { name, Page } = routes.find(route => route.hash === hash) ?? routes[0];
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(name);
@@ -48,7 +53,7 @@ export function AppShell({ hash }: { hash: string }) {
               </a>
             ))}
           </nav>
-          <span className="wallet"><Icon name="wallet" />Wallet integration not enabled</span>
+          <span className="wallet"><Icon name="wallet" />Read-only mode</span>
         </div>
         <p className="warning"><Icon name="warning" />Local testing only. Do not use real assets.</p>
       </header>
@@ -56,9 +61,10 @@ export function AppShell({ hash }: { hash: string }) {
         <div className="title-row">
           <h1 ref={heading} tabIndex={-1}>{name}</h1>
           <p className="network"><Icon name="network" />Expected network
-            <strong>{localChain.name} · {localChain.id}</strong> (unverified)
+            <strong>{localChain.name} · {localChain.id}</strong>
           </p>
         </div>
+        <ReadPanel view={view} store={store} analytics={name === "Analytics"} />
         <Page />
       </main>
     </>

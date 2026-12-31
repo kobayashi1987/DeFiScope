@@ -30,11 +30,7 @@ export function Actions({ labels }: { labels: string[] }) {
       <div className="actions">
         {labels.map(label => <button key={label} type="button" disabled><Icon name="lock" />{label}</button>)}
       </div>
-      <p className="reason">Inputs and actions require wallet and chain integration.</p>
+      <p className="reason">Read-only mode. Transactions are disabled.</p>
     </>
   );
-}
-
-export function PositionNotice() {
-  return <p>Connect wallet to view your position. Wallet access is unavailable in this stage.</p>;
 }

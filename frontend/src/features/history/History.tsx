@@ -5,7 +5,7 @@ export function History() {
     <div className="panels equal">
       <section className="card">
         <h2><Icon name="History" />Event history</h2>
-        <p>Pool events have not been loaded. The chain adapter is unavailable.</p>
+        <p>Event history is unavailable in this stage.</p>
       </section>
       <section className="card">
         <h2><Icon name="details" />Tracked transactions</h2>

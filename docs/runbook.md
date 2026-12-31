@@ -345,7 +345,7 @@ For the two earlier regression suites, run these commands from the root in the s
 node --permission --allow-fs-read='*' --allow-fs-write="$(node -p 'require("node:os").tmpdir()')/*" --experimental-test-isolation=none --test --test-reporter=spec frontend/scripts/*.test.mjs
 ```
 
-Expect 139 Solidity and 107 controller, deployment and manifest passes. For the offline React smoke test, from the root run the following after the build.
+Expect 139 Solidity and 107 controller, deployment and manifest passes. The following historical React smoke test applies only to the G46 checkout. Use the [G47A suite](#g47a-read-only-verification) for the current AppShell.
 
 ```sh
 (
@@ -376,3 +376,67 @@ JS
 ```
 
 For interactive review, reuse the existing DeFiScope server or run `npm --offline run dev` from `frontend/`. Open [Swap](http://127.0.0.1:5173/). Tab to Liquidity and press Enter. Check heading focus, the active link, named disabled fields and visible reasons. Visit Analytics and History, then use Back, Forward and reload. Verify the warning and unverified network persist at desktop and mobile widths. A missing snapshot must not display an account, quote, balance or receipt. Stop only your own server with Ctrl+C. See [G46](G46.md) for the evidence and limitations.
+
+## G47A read-only verification
+
+Use the [isolated project shell](toolchain.md#use-the-tools) at the repository root with existing locked dependencies. These commands reproduce the offline run. Check that no active session owns a runtime manifest before building. If present, preserve it and defer the absent-manifest check. The earlier G46 static shell example targets its historical interface. The current adapter suite renders AppShell with its read store.
+
+```sh
+(
+  set -e
+  node --version
+  npm --version
+  forge --version
+  solc --version
+  git diff --exit-code 2ff8a50 -- contracts frontend/src/config/deploymentManifest.ts frontend/src/generated/abi.ts
+  git diff --exit-code 6c00ab0 -- frontend/src/domain frontend/src/ports
+  git diff --exit-code 069b15a -- frontend/package-lock.json
+  (cd contracts && forge build --offline && forge test --offline)
+  node --permission --allow-fs-read='*' --allow-fs-write="$(node -p 'require("node:os").tmpdir()')/*" --experimental-test-isolation=none --test --test-reporter=spec frontend/scripts/*.test.mjs
+  cd frontend
+  test ! -e public/generated/deployment.local.json
+  npm --offline ls --all --json > /dev/null
+  npm --offline ls react react-dom viem isows ws typescript vite
+  npm --offline run typecheck
+  npm --offline run typecheck:domain
+  npm --offline run test:domain
+  npm --offline run test:architecture
+  npm --offline run test:adapters
+  node scripts/export-abi.mjs --check
+  node scripts/export-creation.mjs --check
+  npm --offline run build
+  test ! -e dist/generated/deployment.local.json
+  cd ..
+  git diff --check
+  git diff --cached --check
+  git status --short --branch --untracked-files=all
+)
+```
+
+Expected exits are zero. Expect 139 contract, 107 G45, 52 domain, 2 architecture and 57 adapter passes. Review [warnings and fixture comparisons](G47A.md) and [CGA coverage](traceability.md#g47a-read-only-verification). The adapter suite includes the React server render, delayed requests and direct blocked-write spy. No active wallet or RPC is needed.
+
+### CGA24 preflight and evidence
+
+From the root inspect `ls -la frontend/public/generated` and `lsof -nP -iTCP:8545 -sTCP:LISTEN`. A missing manifest or absent authorized G45 process blocks live verification. A listener alone cannot prove identity. Do not reuse retired manifests or start, reset or seed a node as part of this check.
+
+Only after approval for an existing verified G45 session, verify ownership and the runtime manifest under the [G45 procedure](#g45-local-deployment). Record the public deployment ID, mined height, hash and timestamp from the verified gateway. Obtain addresses from the verified manifest. Set BLOCK to the displayed decimal height and POOL, A and B to those addresses. These independent reads passed at the [authorized corrective checkpoint](G47A.md#cga24-live-public-verification). G45 disables CORS. A server-side check does not verify the browser transport. The [separate Chrome verification](G47A.md#cga24-browser-follow-up) used a one-time exception for the exact origin http://127.0.0.1:5173. That authorization has ended. The default G45 command keeps CORS disabled.
+
+The one-off local harness ran from frontend with `../.runtime/nvm/versions/node/v22.24.0/bin/node build/cga24.mjs`. It is an ignored local artifact, not a checkout command. Do not rerun without fresh deployment authorization. To reproduce the sequence on an authorized isolated run, compile with the adapter suite above. Within the existing G45 runLocal callback, use deploymentPlan('seeded') and verifiedSetup once, verify the published manifest against the session, then run the read checks before returning so ownership checks and cleanup stay active. Load the published JSON for the frontend manifest path. Send only allowlisted reads to the fixed RPC. Verify public identity, readSnapshot at the verified block, quoteExactIn for 10U, readPoolLogs from creation through the seed and readReceipt using the prior event actor. Render AppShell with ReadStore and no wallet. Use the seed transaction hash as SEED_TX. Compare with these Cast checks inside the same session.
+
+```sh
+(
+  set -e
+  RPC=http://127.0.0.1:8545
+  cast chain-id --rpc-url "$RPC"
+  cast block "${BLOCK:?}" --rpc-url "$RPC" --json
+  cast call "${POOL:?}" 'getReserves()(uint256,uint256)' --block "$BLOCK" --rpc-url "$RPC"
+  cast call "$POOL" 'totalSupply()(uint256)' --block "$BLOCK" --rpc-url "$RPC"
+  cast call "${A:?}" 'balanceOf(address)(uint256)' "$POOL" --block "$BLOCK" --rpc-url "$RPC"
+  cast call "${B:?}" 'balanceOf(address)(uint256)' "$POOL" --block "$BLOCK" --rpc-url "$RPC"
+  cast call "$POOL" 'quoteSwap(address,uint256)(uint256)' "$A" 10000000000000000000 --block "$BLOCK" --rpc-url "$RPC"
+  cast receipt "${SEED_TX:?}" --rpc-url "$RPC" --json
+  cast block "$BLOCK" --rpc-url "$RPC" --json
+)
+```
+
+Stop on wrong chain, changed hash or mismatched deployment. Compare raw values, G46 quote and, where present, a prior seed receipt and LiquidityAdded log at canonical blocks. Do not generate new transactions. Record actual values separately from K01–14. With separate approval and an available disposable local provider, the user selects Connect and controls account consent. Verify both channels, compare token and LP balances and pool allowances at the wallet anchor, then disconnect locally and check that public data remains. No signing, credentials or automatic network switching. Preserve unrelated processes.

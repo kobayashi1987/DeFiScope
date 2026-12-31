@@ -1,9 +1,8 @@
-import { Actions, Amount, PositionNotice } from "../../components/Placeholders";
+import { Actions, Amount } from "../../components/Placeholders";
 
 export function Liquidity() {
   return (
     <>
-      <PositionNotice />
       <div className="panels equal">
         <form className="card" aria-label="Add liquidity">
           <h2>Add liquidity</h2>

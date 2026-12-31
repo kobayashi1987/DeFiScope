@@ -19,7 +19,8 @@
     "test:domain": "tsc -p tsconfig.test.json && node --test build/domain-test/tests/domain/*.test.js",
     "test:architecture": "node --test tests/architecture.test.mjs",
     "build": "npm run typecheck && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:adapters": "node scripts/export-creation.mjs --check && tsc -p tsconfig.adapters.json && node --test tests/adapters/*.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.109.0",

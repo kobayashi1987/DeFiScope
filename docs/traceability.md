@@ -15,6 +15,7 @@ The [SC6105 project discussion](https://chatgpt.com/c/6afc4919-9b30-83ec-a909-d4
 | Stage 4.4A Codex Playbook | `DeFiScope_Stage_4_4A_Codex_Playbook.md` | Supplied directly for P44A-5. AP and V identifiers checked against this copy. Earlier document mappings PENDING. |
 | Stage 4.4B Codex Playbook | `DeFiScope_Stage_4_4B_Codex_Playbook.md` | Supplied for Stage 4.4B. LB and LV identifiers verified against this copy. Original mappings PENDING. |
 | Stage 4.5 Codex Playbook | `DeFiScope_Stage_4_5_Codex_Playbook.md` | Supplied for Stage 4.5. D45 and G45 checked against this copy. Original mappings PENDING. |
+| Stage 4.7A Codex Playbook | `DeFiScope_Stage_4_7A_Codex_Playbook.md` | CGA, K and G47A identifiers checked against the supplied copy. Original mappings PENDING. |
 
 The original file links point to a separate sandbox. The baseline directory is reserved for approved references. The project discussion reports eight SRS Appendix B scenarios. Their identifiers and requirement associations remain pending until the approved SRS is available.
 
@@ -290,3 +291,129 @@ Paths below are relative to `frontend/tests/`. Domain tests use the named FV or 
 | FR-01/07, BR-06, ADR-07–10 | FE46-03–06 context, lifecycle and ports | Gateway, wallet session, coordinator, tracker and history |
 | SAFE-01–03, SEC-02, QUAL-01/04 | FE46-02/03/07–20/22 bounds, no provider and test-only warning | Wallet-only write enforcement, live guards and security review |
 | NFR-01–05, QUAL-02/05 | FE46-19/23 focused tests and build | Independent clean checkout, coverage, E2E, performance and security at G410 and Stage 5 |
+
+## G47A read-only verification
+
+**All original mappings remain PENDING.** Identifiers follow the supplied Stage 4.7A playbook and Branch01. [Gate report](G47A.md) · [Runbook](runbook.md#g47a-read-only-verification). CGA24 is the separate [live public comparison](G47A.md#cga24-live-public-verification). Other PASS entries describe offline tests. Live wallet checks remain pending.
+
+| Provisional requirement and component | Checks | Remaining verification |
+| --- | --- | --- |
+| FR-01.1 / W01, SD01 DM01 C02 | CGA11–15, 23, 24 · discovery, account permission, chain and cleanup | Live wallet compatibility and E2E |
+| FR-01.2 / W02, SAFE-01 | CGA02–06, 14, 22 · independent identity and write guard | Live wallet identity and future pre-sign validation |
+| FR-01.3 / W03 | CGA07–09, 23, 24 · balances, allowances, LP and display | Connected wallet values and full analytics |
+| FR-01.4 / W04 | CGA14–18 · account, deployment and request invalidation | Review and pending transaction invalidation |
+| FR-01.5 / W05, QUAL-05 | CGA10–11, 13, 18, 23 · failure messages, stale state and recovery | Transaction recovery |
+| FR-02.2, FR-05.1/05.2, C05/C06 | CGA07–09, 24 · tagged snapshots and indicative math | Swap and liquidity workflows |
+| FR-07, BR-06, C08/C09 | CGA19–21 · simulation, receipt and log foundations | Tracker and history workflows |
+| SEC-02, ADR-08/09 | CGA01–06, 11–18, 22, 25 · channel isolation, generation, blocked writes | G42 compatibility and Stage 5 security review |
+| C01/C12, NFR | CGA01–02, 23–25 · shell, manifest and build | Full accessibility, E2E, performance and coverage |
+
+### CGA01–25 execution index
+
+Combined cases support multiple checks. See the exact test names below.
+
+| Check | Evidence | Result |
+| --- | --- | --- |
+| CGA01 | Pins, lock, preserved sources and compiler export checks | PASS |
+| CGA02 | Missing, malformed, rotated or nonlocal config | PASS |
+| CGA03 | Chain ID and RPC envelope, early stop | PASS |
+| CGA04 | Public creation, code and getter identity | PASS |
+| CGA05 | Wrong node despite matching ID | PASS |
+| CGA06 | Independent wallet anchor, lag, timeout and replacement | PASS |
+| CGA07 | Same-block public reserves and supply | PASS |
+| CGA08 | Empty, donation, deficit and caps | PASS |
+| CGA09 | LP and both traders, exact balances and spender | PASS |
+| CGA10 | Advancing head, reorg and partial failure | PASS |
+| CGA11 | Absent and multiple injected providers | PASS |
+| CGA12 | Explicit connection and one permission request | PASS |
+| CGA13 | Provider errors and malformed responses | PASS |
+| CGA14 | Live event handlers exercised by mock providers | PASS |
+| CGA15 | Pending disconnect, replacement, cleanup and remount | PASS |
+| CGA16 | Account ABA, config change and late result | PASS |
+| CGA17 | Reverse completion and delayed block 12 | PASS |
+| CGA18 | Exact keys, stale scope, reset and retry | PASS |
+| CGA19 | Exact simulation, invalid calls and typed reverts | PASS |
+| CGA20 | Canonical receipt, null, revert and RPC failure | PASS |
+| CGA21 | Bounded events, empty and malformed logs | PASS |
+| CGA22 | Direct blocked write, zero outbound signing or sending | PASS |
+| CGA23 | Four routes, provider status, zero vs missing and disabled actions | PASS |
+| CGA24 | Fresh G45 public reads, G46 quote, seed event and receipt at block 12 matched Cast | PASS live public and [Chrome preview](G47A.md#cga24-browser-follow-up) · wallet NOT RUN |
+| CGA25 | Source graph, restricted endpoints, build, checks and evidence | PASS offline |
+
+<details>
+<summary>57 passing adapter tests in execution order</summary>
+
+
+[acceptance.test.mjs](../frontend/tests/adapters/acceptance.test.mjs)
+
+1. CGA01 installed direct dependencies and lock agree with approved exact pins
+2. CGA25 frontend source graph has no cycles, remote endpoints or wallet write methods
+
+[gateway.test.mjs](../frontend/tests/adapters/gateway.test.mjs)
+
+3. CGA07 K01 K05 verified public reads at N, no synthetic account or position
+4. CGA08 K04 verified empty balances are zero and price unavailable
+5. CGA08 K06 K07 donations excluded and deficits, mixed states and caps rejected
+6. CGA09 K02 K03 LP and trader balances, exact owner and allowance spender
+7. CGA09 uint256 preserved, no LP overclaim or wrong allowance target
+8. CGA10 K11 advancing head retains requested original block, including later reads
+9. CGA10 K12 reorg, failed call, malformed data and changed identity discard the batch
+10. CGA10 stale account and incorrect block provenance cannot publish
+11. CGA19 exact simulation calls for both swaps, liquidity and token approvals never send
+12. CGA19 invalid target, selector, spender, token, amounts, value and expiry rejected before simulation
+13. CGA19 simulation distinguishes typed reverts from malformed returns and ordinary RPC errors
+14. CGA20 K13 canonical receipt, reverted, unresolved and RPC failure stay distinct
+15. CGA21 K14 bounded pool-only filters and canonical provenance for all three economic events
+16. CGA21 invalid range, wrong emitter, removed, malformed or noncanonical logs never become empty history
+17. CGA09 CGA19 missing mandatory references cannot fall back to latest or an ambient account
+18. CGA21 inclusive 2,000-block limit applies even when the verified head is far ahead
+
+[identity.test.mjs](../frontend/tests/adapters/identity.test.mjs)
+
+19. CGA02 absent, redirected, malformed and failed responses never create a fallback
+20. CGA02 invalid G45 fields stop before any RPC or selected provider access
+21. CGA02–04 fixed manifest and Viem POST policy, complete public provenance
+22. CGA02 changed run or identity with unchanged ID cannot publish
+23. CGA03 wrong or noncanonical chain stops at first request
+24. CGA03 read allowlist, no retry, no raw diagnostics or mismatched RPC envelopes
+25. CGA04 empty deployment is verified independently of funding and seed state
+26. CGA05 A creation evidence is mandatory and canonical
+27. CGA05 B creation evidence is mandatory and canonical
+28. CGA05 pool creation evidence is mandatory and canonical
+29. CGA05 genesis, canonical membership and all runtime code hashes are required
+30. CGA05 each token and pool getter must match the approved ABI value
+31. CGA06 independent public and selected-provider checks use one exact mined anchor
+32. CGA06 wrong wallet network never receives account, code or contract calls
+33. CGA06 wallet lag, divergent hash or timestamp, missing receipt and wrong code fail closed
+34. CGA06 recheck both channels after reads and reject mid-flight network or anchor changes
+35. CGA06 invalidated selection drops late verification before any further read
+36. CGA02 losing the manifest at publication never reuses an earlier success
+37. CGA06 stalled selected provider has a finite deadline and no retries
+
+[integration.test.mjs](../frontend/tests/adapters/integration.test.mjs)
+
+38. CGA16 pending configuration cannot replace a newer deployment, even with the same run ID
+39. CGA16 account A-B-A clears old balances before async work and ignores late A
+40. CGA17 reverse completion, latest revision wins in each scope
+41. CGA18 exact cache identities, stale data with block, recovery and chain reset
+42. CGA23 public zero, missing data, wrong network and independent verified balances
+43. CGA18 public RPC loss marks both observations stale, retry restores only this account
+44. CGA16/18 a newer wallet anchor marks the public block stale, manifest rotation clears both
+45. CGA08 CGA09 K03 K04 both traders retain funding in seeded and empty G45 fixtures
+46. CGA17 K10 delayed block 12 cannot overwrite block 13 in the same public epoch
+
+[wallet.test.mjs](../frontend/tests/adapters/wallet.test.mjs)
+
+47. CGA11/22 discovery filters metadata, requires choice and rejects UUID conflicts
+48. CGA12/22 one explicit prompt, two independent identity traces, guard never writes
+49. CGA13 sanitized permission and read failures, no automatic retry
+50. CGA13/22 malformed chain, lag, wrong deployment and final silent changes fail closed
+51. CGA14/22 wrong chain stops reads, live events invalidate synchronously and reverify
+52. CGA14 invalid events and provider disconnect remove personal context
+53. CGA15 disconnect, replacement and cleanup discard pending permission and stale listeners
+54. CGA15 event during permission uses fresh account without another prompt
+55. CGA16 late verification cannot restore earlier A after A-B-A
+56. CGA16 config absent, rotated or explicitly invalidated during verification
+57. CGA11/15 synchronous discovery and explicit replacement detach the old provider
+
+</details>

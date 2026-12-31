@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.test.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "outDir": "./build/adapter-test"
+  },
+  "include": ["src/app/readStore.ts", "src/adapters", "src/config", "src/domain"]
+}

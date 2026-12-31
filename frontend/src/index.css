@@ -141,3 +141,22 @@ dd { font: 500 .9rem var(--font-mono); }
   .wallet { max-width: 8rem; }
   .actions { flex-direction: column; align-items: stretch; }
 }
+
+.observations { margin-bottom: 1.25rem; }
+.observations .card { padding: 1.15rem 1.3rem; }
+.read-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.read-controls h2 { margin-right: auto; }
+.read-controls button, .read-controls select {
+  flex: none;
+  max-width: 100%;
+  padding: .5rem .8rem;
+  font-size: .84rem;
+  border-radius: .6rem;
+}
+.read-controls select { background: #091522; border: 1px solid var(--line); }
+.read-controls button:enabled { cursor: pointer; color: var(--mint); background: #153b40; }
+.read-controls button:enabled:hover { background: #205052; }
+.stamp, .account { margin-top: .55rem; font-size: .83rem; overflow-wrap: anywhere; }
+.account { font-family: var(--font-mono); color: var(--mint); }
+.observations dl { margin-top: .9rem; gap: .5rem; font-size: .9rem; }
+.observations dd { text-align: right; overflow-wrap: anywhere; }

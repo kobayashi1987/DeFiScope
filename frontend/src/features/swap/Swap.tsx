@@ -16,7 +16,7 @@ export function Swap() {
       </form>
       <section className="card summary">
         <h2><Icon name="details" />Quote details</h2>
-        <p className="status">Snapshot unavailable. The chain adapter is not enabled.</p>
+        <p className="status">A swap quote requires an input amount. Trading is disabled.</p>
         <Metrics labels={["Exchange rate", "Estimated fee", "Price impact", "Minimum received"]} />
         <h2 className="divider"><Icon name="settings" />Swap defaults</h2>
         <dl>

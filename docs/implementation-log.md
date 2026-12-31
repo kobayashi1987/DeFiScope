@@ -1,5 +1,27 @@
 # Implementation log
 
+## 2026-12-31 · Stage 4.7A · G47A approved
+
+- The user approved the read-only scope after the public RPC and browser checks. Live wallet compatibility and original reference mappings remain pending.
+
+### G47A browser follow-up
+
+- The user selected a temporary origin exception for the existing loopback preview. The first Chrome attempt blocked loopback and was retired. A fresh retry passed on all four routes and Retry reads. [CGA24 browser evidence](G47A.md#cga24-browser-follow-up).
+- Verified 142 read-only browser requests, unchanged block and nonces, teardown and unchanged default controller. No persistent origin exception. Live wallet checks and original reference mappings remain pending.
+
+## 2026-12-31 · G47A corrective checkpoint
+
+- Authorized one fresh seeded G45 deployment. CGA24 public verification passed at block 12. ChainGateway, React server rendering, G46 arithmetic and Cast agreed on the public state. The seed receipt and log matched. [Live evidence](G47A.md#cga24-live-public-verification).
+- G45 issued 12 setup transactions. Verification was read-only. The owned Anvil node stopped and the active manifest and lock were cleared. Existing Vite was preserved.
+- The initial public evidence blocker is resolved. Browser and live wallet compatibility, G42 follow-up and original reference mappings remain pending. No application or dependency changes.
+
+## 2026-12-31 · Stage 4.7A · initial G47A HOLD
+
+- P47A-1 through P47A-5 approved. Applied the approved G42 Option A dependency change at `069b15a`. The real disposable-provider compatibility check remains open.
+- C12, C06 and C02 now support local manifest validation, independent public and wallet identity, coherent block reads and blocked writes. C01 displays public and personal observations in separate scopes.
+- P47A-6 strengthened fixture and architecture tests. All 357 offline tests passed. Strict typechecks, ABI and creation checks and production build passed. Existing Forge lint warnings are recorded in the [gate report](G47A.md).
+- CGA24 blocked. No runtime manifest or observed listener at 8545. No live wallet test, deployment, signing or sending. G47A awaits review. Original mappings remain PENDING. [Runbook](runbook.md#g47a-read-only-verification) · [Traceability](traceability.md#g47a-read-only-verification).
+
 ## 2026-12-31 · Stage 4.6 · G46 approved
 
 - P46-1 through P46-5 approved. The checkout already contained commit `280c989` with C01 navigation, C05 arithmetic, valuation, typed records, six ports and the G45 binding. [Frontend decisions](decisions/frontend-foundation.md).
