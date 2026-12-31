@@ -65,7 +65,7 @@ npm run typecheck
 npm run build
 ```
 
-With a populated cache, add `--offline` to the install command. Verify that `npm ls --all` exits successfully and `npm ls use-sync-external-store` shows 1.4.0 under Valtio. Run `npm audit` separately and follow the [pre-wallet security checkpoint](G42.md#security-remediation-checkpoint-before-wallet-integration). Use `npm run preview` to serve the built shell at `http://127.0.0.1:5173`. Stop it with Ctrl+C. The shell displays the local chain configuration without connecting to Anvil.
+With a populated cache, add `--offline` to the install command. Verify that `npm ls --all` exits successfully and `npm ls viem isows ws` shows Viem 2.58.15 and isows 1.0.7 sharing ws 8.23.4. Run `npm audit --prefer-online --json` and `npm audit --omit=dev --prefer-online --json` with registry access and follow the [pre-wallet security checkpoint](G42.md#security-remediation-checkpoint-before-wallet-integration). Use `npm run preview` to serve the built shell at `http://127.0.0.1:5173`. Stop it with Ctrl+C. The shell displays the local chain configuration without connecting to Anvil.
 
 ## G44A read-only verification
 
@@ -325,7 +325,7 @@ Start at the repository root with the [isolated project shell](toolchain.md#use-
   npm --version
   test ! -e public/generated/deployment.local.json
   npm --offline ls --all --json > /dev/null
-  npm --offline ls use-sync-external-store
+  npm --offline ls viem isows ws
   npm --offline run typecheck
   npm --offline run typecheck:domain
   npm --offline run test:domain
@@ -336,7 +336,7 @@ Start at the repository root with the [isolated project shell](toolchain.md#use-
 )
 ```
 
-Expect Node 22.24.0, npm 10.9.9, Valtio using 1.4.0 of use-sync-external-store, 52 domain passes, two architecture passes and the [G46 ABI digest](G46.md#verification-record). The type-only tests must compile and are never executed. The test compiler emits under `frontend/build/domain-test/`. The browser build writes `frontend/dist/`. Inspect extraneous entries separately with `npm --offline ls --depth=0`. No automatic prune or install is part of this check.
+Expect Node 22.24.0, npm 10.9.9, Viem 2.58.15 using ws 8.23.4 after [Option A](G42.md#option-a-applied-to-main), 52 domain passes, two architecture passes and the [G46 ABI digest](G46.md#verification-record). The type-only tests must compile and are never executed. The test compiler emits under `frontend/build/domain-test/`. The browser build writes `frontend/dist/`. Inspect extraneous entries separately with `npm --offline ls --depth=0`. No automatic prune or install is part of this check.
 
 For the two earlier regression suites, run these commands from the root in the same shell. These are offline tests only.
 
